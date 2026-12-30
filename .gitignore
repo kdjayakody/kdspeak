@@ -11,6 +11,15 @@
 # Copied into the unpacked extension by extension/sync.sh
 /extension/wasm/
 
+# Copied into the WordPress plugin by wordpress/sync.sh
+/wordpress/kdspeak/assets/worker.js
+/wordpress/kdspeak/assets/relaxed/
+/wordpress/kdspeak/assets/simd/
+/wordpress/kdspeak/assets/basic/
+
+# Optional React install used only to open the example page
+/js/node_modules/
+
 # Python cache from local binding checks
 __pycache__/
 *.pyc

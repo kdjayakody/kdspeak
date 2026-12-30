@@ -11,7 +11,7 @@ readme = "README.md"
 keywords = ["sinhala", "tts", "text-to-speech", "wasm", "speech"]
 categories = ["multimedia::audio", "wasm"]
 rust-version = "1.94"
-exclude = ["web", "js", ".github", "fuzz", "docs", "extension", "python"]
+exclude = ["web", "js", ".github", "fuzz", "docs", "extension", "python", "wordpress"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
