@@ -19,3 +19,24 @@ const samples = tts.synthesize("ආයුබෝවන්");
 `createWorkerClient` talks to `web/worker.js` so synthesis does not block the page. The worker picks the fastest WebAssembly build the browser supports. `speak` streams sentence audio; `synthesize` waits for that stream and returns the full waveform.
 
 Turn on romanised Sinhala with `tts.singlish = true` or `client.setSinglish(true)`. Leave it off to keep unknown English words skipped. `tts.spellUnknown = true` spells leftover Latin words with letter names. `tts.addPhonemes(word, ipa)` pins a pronunciation, and `tts.subtitles(text, "srt")` returns sentence timings.
+
+## React
+
+`react.js` exports a `useKdspeak` hook and a `SpeakButton`. Pass the voice URLs yourself. The hook fetches only those URLs, then synthesizes in the existing worker. Unmounting stops playback and terminates the worker.
+
+```js
+import { SpeakButton, useKdspeak } from "./react.js";
+
+function Reader() {
+  const kdspeak = useKdspeak({
+    modelUrl: "/voices/si_LK-dilu-medium.onnx",
+    configUrl: "/voices/si_LK-dilu-medium.onnx.json",
+    workerUrl: "/web/worker.js",
+  });
+  return <SpeakButton kdspeak={kdspeak} text="ආයුබෝවන්" />;
+}
+```
+
+The hook returns `ready`, `speak`, `stop`, and `error`. Serve `web/worker.js` next to the `relaxed`, `simd`, and `basic` builds. After the voice is cached, synthesis stays offline.
+
+`react-example.html` speaks Sinhala from a local voice file. Serve the repository root, then open `/js/react-example.html`. That page loads React from esm.sh so it can run without a bundler. An app should bundle React itself.

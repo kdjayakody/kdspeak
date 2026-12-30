@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak React</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>React</h1>
+<p><code>js/react.js</code> exports <code>useKdspeak</code> and <code>SpeakButton</code>. Pass the voice URLs. Unmounting stops playback and terminates the worker. Synthesis stays in the browser.</p>
+<pre><code>import { SpeakButton, useKdspeak } from "./js/react.js";
+
+function Reader() {
+  const kdspeak = useKdspeak({
+    modelUrl: "/voices/si_LK-dilu-medium.onnx",
+    configUrl: "/voices/si_LK-dilu-medium.onnx.json",
+    workerUrl: "/web/worker.js",
+  });
+  return &lt;SpeakButton kdspeak={kdspeak} text="ආයුබෝවන්" /&gt;;
+}
+</code></pre>
+<p><a href="./">Documentation home</a></p>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="si">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%231d6b45'/></svg>">
+<title>KDSpeak React example</title>
+<style>
+  body { max-width: 680px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 "Noto Sans Sinhala", system-ui, sans-serif; }
+  textarea, button, input { font: inherit; }
+  textarea { width: 100%; min-height: 140px; }
+  button { min-height: 44px; padding: 6px 16px; }
+  #status { min-height: 1.6em; }
+</style>
+<main>
+  <h1>KDSpeak React example</h1>
+  <p>Choose a local Piper <code>.onnx</code> file and its <code>.json</code> config. Synthesis stays in this browser. The page fetches only the files you pick.</p>
+  <p>
+    <label>Voice model <input id="model" type="file" accept=".onnx"></label>
+  </p>
+  <p>
+    <label>Voice config <input id="config" type="file" accept=".json,application/json"></label>
+  </p>
+  <div id="root"></div>
+  <p id="status" role="status" aria-live="polite">Pick the two voice files to start.</p>
+</main>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1"
+  }
+}
+</script>
+<script type="module">
+  import React, { useMemo, useState } from "react";
+  import { createRoot } from "react-dom/client";
+  import { SpeakButton, useKdspeak } from "./react.js";
+
+  const status = document.getElementById("status");
+  const urls = { modelUrl: "", configUrl: "" };
+
+  function App() {
+    const [text, setText] = useState("ආයුබෝවන්! මම සිංහලෙන් කතා කරනවා.");
+    const [speaking, setSpeaking] = useState(false);
+    const kdspeak = useKdspeak({
+      modelUrl: urls.modelUrl,
+      configUrl: urls.configUrl,
+      workerUrl: "../web/worker.js",
+    });
+    const message = useMemo(() => {
+      if (kdspeak.error) return kdspeak.error;
+      if (speaking) return "කියවනවා…";
+      if (kdspeak.ready) return "සූදානම්.";
+      return "Voice එක load වෙනවා…";
+    }, [kdspeak.error, kdspeak.ready, speaking]);
+    status.textContent = message;
+    return React.createElement(
+      "div",
+      null,
+      React.createElement("textarea", {
+        value: text,
+        "aria-label": "Text to speak",
+        onChange: (event) => setText(event.target.value),
+      }),
+      React.createElement(
+        "p",
+        null,
+        React.createElement(SpeakButton, {
+          kdspeak: {
+            ...kdspeak,
+            speak: async (value) => {
+              setSpeaking(true);
+              try {
+                await kdspeak.speak(value);
+              } finally {
+                setSpeaking(false);
+              }
+            },
+          },
+          text,
+        }, "කියවන්න"),
+        " ",
+        React.createElement("button", {
+          type: "button",
+          onClick: () => {
+            kdspeak.stop();
+            setSpeaking(false);
+          },
+        }, "නවත්වන්න"),
+      ),
+    );
+  }
+
+  const root = createRoot(document.getElementById("root"));
+  const render = () => root.render(React.createElement(App));
+
+  const bindFile = (id, key) => {
+    document.getElementById(id).addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (urls[key]) URL.revokeObjectURL(urls[key]);
+      urls[key] = URL.createObjectURL(file);
+      if (urls.modelUrl && urls.configUrl) render();
+    });
+  };
+  bindFile("model", "modelUrl");
+  bindFile("config", "configUrl");
+</script>
+</html>
