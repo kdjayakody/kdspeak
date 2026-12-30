@@ -100,6 +100,8 @@ fn help_lists_flags() {
     assert!(stdout.contains("--spell-unknown"));
     assert!(stdout.contains("--ipa-lexicon"));
     assert!(stdout.contains("--srt"));
+    assert!(stdout.contains("--phonemes"));
+    assert!(stdout.contains("--json"));
     assert!(stdout.contains("--help"));
     assert!(stdout.contains("stdout"));
     assert!(stdout.contains("serve"));
@@ -124,7 +126,23 @@ fn kdspeak_help_lists_flags() {
     assert!(stdout.contains("--pitch"));
     assert!(stdout.contains("--lexicon"));
     assert!(stdout.contains("--singlish"));
+    assert!(stdout.contains("--phonemes"));
+    assert!(stdout.contains("--json"));
     assert!(stdout.contains("serve"));
+}
+
+#[test]
+fn phonemes_flag_parses_without_output_path() {
+    kdspeak::cli::parse_for_test(&["--phonemes", "voice.onnx", "voice.onnx.json", "ආයුබෝවන්"])
+        .expect("phonemes form");
+    kdspeak::cli::parse_for_test(&[
+        "--json",
+        "voice.onnx",
+        "voice.onnx.json",
+        "ආයුබෝවන්",
+        "out.wav",
+    ])
+    .expect("json form");
 }
 
 #[test]
