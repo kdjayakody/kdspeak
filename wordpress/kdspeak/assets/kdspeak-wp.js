@@ -44,7 +44,9 @@
       document.querySelector("article") ||
       document.querySelector("main") ||
       document.body;
-    return (root.innerText || "").trim();
+    const copy = root.cloneNode(true);
+    copy.querySelectorAll(".kdspeak-player, .kdspeak-notice").forEach((node) => node.remove());
+    return (copy.textContent || "").replace(/\s+/g, " ").trim();
   };
 
   const ensureWorker = () => {
