@@ -26,6 +26,7 @@ pub mod g2p;
 pub mod normalize;
 pub mod ssml;
 pub mod subtitles;
+pub mod tamil;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod cli;

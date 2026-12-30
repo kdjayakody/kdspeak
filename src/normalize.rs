@@ -3,6 +3,7 @@
 
 use crate::g2p::is_sinhala;
 use crate::ssml::{self, Piece};
+use crate::tamil;
 use std::collections::HashMap;
 
 /// Short pause after an in-sentence comma, in milliseconds.
@@ -523,6 +524,26 @@ impl Default for Normalizer {
             ("match", "මැච්"),
             ("score", "ස්කෝර්"),
             ("covid", "කොවිඩ්"),
+            ("chapter", "පරිච්ඡේදය"),
+            ("order", "ඕඩර්"),
+            ("ready", "රෙඩි"),
+            ("please", "ප්ලීස්"),
+            ("sorry", "සොරි"),
+            ("price", "මිල"),
+            ("open", "ඕපන්"),
+            ("close", "ක්ලෝස්"),
+            ("start", "ස්ටාර්ට්"),
+            ("stop", "ස්ටොප්"),
+            ("next", "නෙක්ස්ට්"),
+            ("back", "බැක්"),
+            ("help", "හෙල්ප්"),
+            ("name", "නම"),
+            ("number", "නම්බර්"),
+            ("time", "වේලාව"),
+            ("day", "දවස"),
+            ("week", "සතිය"),
+            ("month", "මාසය"),
+            ("year", "අවුරුද්ද"),
         ];
         Self {
             lexicon: lexicon
@@ -732,7 +753,26 @@ impl Normalizer {
                 i += 1;
                 continue;
             }
+            if tamil::is_tamil(ch) {
+                while i < c.len() && tamil::is_tamil(c[i]) {
+                    i += 1;
+                }
+                let raw: String = c[start..i].iter().collect();
+                let spoken = tamil::to_sinhala(&raw);
+                if spoken.is_empty() {
+                    continue;
+                }
+                let (tokens, skipped) = self.tokens_plain(&spoken);
+                out.extend(tokens);
+                unknown.extend(skipped);
+                continue;
+            }
             if is_digit(ch) {
+                if let Some((spoken, end)) = take_list_marker(&c, start) {
+                    say(&mut out, &spoken);
+                    i = end;
+                    continue;
+                }
                 if let Some((spoken, end)) = take_phone(&c, start) {
                     say(&mut out, &spoken);
                     i = end;
@@ -933,7 +973,12 @@ impl Normalizer {
                 {
                     say(&mut out, v);
                 } else if s.len() <= 6 && s.chars().all(|x| x.is_ascii_uppercase()) {
-                    s.chars().for_each(|x| say(&mut out, letter_name(x)));
+                    if let Some(n) = roman_numeral(&s) {
+                        let chapter = previous_word(&out).is_some_and(is_chapter_word);
+                        say(&mut out, &if chapter { ordinal(n) } else { number(n) });
+                    } else {
+                        s.chars().for_each(|x| say(&mut out, letter_name(x)));
+                    }
                 } else if matches!(s.as_str(), "x" | "X") {
                     say(&mut out, "ගුණ කිරීම");
                 } else if self.singlish {
@@ -1417,6 +1462,80 @@ fn take_grouped_identifier(c: &[char], start: usize) -> Option<(String, usize)> 
             .join(" "),
         i,
     ))
+}
+
+fn at_line_start(c: &[char], start: usize) -> bool {
+    let mut i = start;
+    while i > 0 && c[i - 1] == ' ' {
+        i -= 1;
+    }
+    i == 0 || c[i - 1] == '\n'
+}
+
+/// `1.` / `2.` at the start of a line, not a decimal such as `3.14`.
+fn take_list_marker(c: &[char], start: usize) -> Option<(String, usize)> {
+    if !at_line_start(c, start) {
+        return None;
+    }
+    let mut i = start;
+    while i < c.len() && c[i].is_ascii_digit() && i - start < 2 {
+        i += 1;
+    }
+    if i == start || c.get(i) != Some(&'.') {
+        return None;
+    }
+    if c.get(i + 1).is_some_and(|ch| ch.is_ascii_digit()) {
+        return None;
+    }
+    let n: u64 = c[start..i].iter().collect::<String>().parse().ok()?;
+    if n == 0 {
+        return None;
+    }
+    Some((ordinal(n), i + 1))
+}
+
+fn roman_numeral(token: &str) -> Option<u64> {
+    if token.is_empty() || !token.chars().all(|ch| ch.is_ascii_uppercase()) {
+        return None;
+    }
+    let n = match token {
+        "I" => 1,
+        "II" => 2,
+        "III" => 3,
+        "IV" => 4,
+        "V" => 5,
+        "VI" => 6,
+        "VII" => 7,
+        "VIII" => 8,
+        "IX" => 9,
+        "X" => 10,
+        "XI" => 11,
+        "XII" => 12,
+        "XIII" => 13,
+        "XIV" => 14,
+        "XV" => 15,
+        "XVI" => 16,
+        "XVII" => 17,
+        "XVIII" => 18,
+        "XIX" => 19,
+        "XX" => 20,
+        _ => return None,
+    };
+    Some(n)
+}
+
+fn previous_word(tokens: &[Token]) -> Option<&str> {
+    tokens.iter().rev().find_map(|token| match token {
+        Token::Word(word) => Some(word.as_str()),
+        _ => None,
+    })
+}
+
+fn is_chapter_word(word: &str) -> bool {
+    matches!(
+        word.to_ascii_lowercase().as_str(),
+        "chapter" | "chapters" | "lesson" | "part"
+    ) || matches!(word, "පාඩම" | "පාඩම්" | "පරිච්ඡේදය" | "පරිච්ඡේද")
 }
 
 fn take_phone(c: &[char], start: usize) -> Option<(String, usize)> {
