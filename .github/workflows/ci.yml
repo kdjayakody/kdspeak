@@ -64,7 +64,11 @@ jobs:
       - name: crates.io dry run
         run: cargo publish --dry-run --locked
       - name: npm pack dry run
-        run: npm pack --dry-run
+        run: |
+          npm pack --dry-run
+          npm pack --dry-run 2>&1 | grep -F "wasm/relaxed/kdspeak_bg.wasm"
+          npm pack --dry-run 2>&1 | grep -F "wasm/simd/kdspeak_bg.wasm"
+          npm pack --dry-run 2>&1 | grep -F "wasm/basic/kdspeak_bg.wasm"
         working-directory: js
       - name: Python package dry run
         run: |
@@ -73,3 +77,24 @@ jobs:
           python3 -m pip install --dry-run /tmp/kdspeak-py/*.whl
       - name: PHP plugin syntax
         run: php -l wordpress/kdspeak/kdspeak.php
+      - name: Editor plugin syntax
+        run: |
+          node --check vscode/extension.js
+          node --check obsidian/main.js
+          node --check web/voice-checksums.js
+          python3 -m py_compile scripts/check_voice.py
+      - name: Go bindings
+        run: |
+          cargo build --release --locked
+          export CGO_LDFLAGS="-L${GITHUB_WORKSPACE}/target/release"
+          export LD_LIBRARY_PATH="${GITHUB_WORKSPACE}/target/release"
+          cd bindings/go
+          go test ./...
+          go build -o /tmp/kdspeak-go-example ./example
+          /tmp/kdspeak-go-example missing.onnx missing.onnx.json "ආයුබෝවන්" /tmp/skip.wav
+      - name: C# bindings
+        run: |
+          cargo build --release --locked
+          export LD_LIBRARY_PATH="${GITHUB_WORKSPACE}/target/release"
+          dotnet build bindings/csharp/Example/Example.csproj -c Release
+          dotnet run --project bindings/csharp/Example/Example.csproj -c Release --no-build -- missing.onnx missing.onnx.json "ආයුබෝවන්" /tmp/skip.wav

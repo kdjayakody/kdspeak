@@ -28,8 +28,17 @@
     "react.d.ts",
     "node.js",
     "node.d.ts",
-    "README.md"
+    "README.md",
+    "wasm/relaxed/kdspeak.js",
+    "wasm/relaxed/kdspeak_bg.wasm",
+    "wasm/simd/kdspeak.js",
+    "wasm/simd/kdspeak_bg.wasm",
+    "wasm/basic/kdspeak.js",
+    "wasm/basic/kdspeak_bg.wasm"
   ],
+  "scripts": {
+    "prepack": "sh ./sync-wasm.sh"
+  },
   "peerDependencies": {
     "react": ">=18"
   },

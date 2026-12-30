@@ -55,4 +55,4 @@ await writeFile("hello.wav", tts.synthesizeWav("ආයුබෝවන්"));
 tts.free();
 ```
 
-Pass `wasmBase` if the `web/` builds are not next to the repository root. The voice files stay on disk.
+The package includes the `relaxed`, `simd`, and `basic` WebAssembly builds in `wasm/`, so Node can synthesize offline without a separate `wasmBase`. Pass `wasmBase` only to override those files. The voice files stay on disk.

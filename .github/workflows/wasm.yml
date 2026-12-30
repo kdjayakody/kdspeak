@@ -23,6 +23,6 @@ jobs:
       - name: Rebuild WebAssembly
         run: ./build.sh
       - name: Compare committed builds
-        run: git diff --exit-code -- web/relaxed web/simd web/basic
+        run: git diff --exit-code -- web/relaxed web/simd web/basic js/wasm
       - name: Report WebAssembly sizes
         run: python3 scripts/check_wasm_size.py

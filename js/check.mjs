@@ -50,4 +50,10 @@ if (!nodeSource.includes("export async function createNodeEngine")) fail("node.j
 if (!nodeSource.includes("synthesizeWav")) fail("node engine must write WAV bytes");
 if (!nodeTypes.includes("createNodeEngine")) fail("node types must declare createNodeEngine");
 if (!nodeTypes.includes("synthesizeWav(text: string): Uint8Array")) fail("node types must declare synthesizeWav");
+if (!nodeSource.includes('join(here, "wasm")')) fail("node engine must load the packaged WebAssembly builds");
+for (const build of ["relaxed", "simd", "basic"]) {
+  if (!pkg.files?.includes(`wasm/${build}/kdspeak_bg.wasm`)) {
+    fail(`package files must include wasm/${build}/kdspeak_bg.wasm`);
+  }
+}
 console.log("js package checks passed");
