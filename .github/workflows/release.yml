@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            artifact: kdspeak-linux-x86_64
+          - name: linux-aarch64
+            os: ubuntu-24.04-arm
+            artifact: kdspeak-linux-aarch64
+          - name: macos-x86_64
+            os: macos-15-intel
+            artifact: kdspeak-macos-x86_64
+          - name: macos-aarch64
+            os: macos-latest
+            artifact: kdspeak-macos-aarch64
+          - name: windows-x86_64
+            os: windows-latest
+            artifact: kdspeak-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the CLI and server
+        run: cargo build --release --locked --bin kdspeak
+      - name: Check --help
+        shell: bash
+        run: |
+          BIN=target/release/kdspeak
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            BIN=target/release/kdspeak.exe
+          fi
+          "$BIN" --help
+          "$BIN" serve --help
+      - name: Stage the binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp target/release/kdspeak.exe "dist/${{ matrix.artifact }}"
+          else
+            cp target/release/kdspeak "dist/${{ matrix.artifact }}"
+            chmod +x "dist/${{ matrix.artifact }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum kdspeak-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Attach binaries to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/kdspeak-linux-x86_64
+            dist/kdspeak-linux-aarch64
+            dist/kdspeak-macos-x86_64
+            dist/kdspeak-macos-aarch64
+            dist/kdspeak-windows-x86_64.exe
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true
+          generate_release_notes: true
