@@ -1,0 +1,51 @@
+{
+  "name": "kdspeak",
+  "displayName": "KDSpeak",
+  "description": "Speak selected Sinhala text offline with the local KDSpeak engine",
+  "version": "0.1.0",
+  "publisher": "kdjayakody",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:kdspeak.speakSelection"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "kdspeak.speakSelection",
+        "title": "Speak with KDSpeak"
+      }
+    ],
+    "configuration": {
+      "title": "KDSpeak",
+      "properties": {
+        "kdspeak.binaryPath": {
+          "type": "string",
+          "default": "kdspeak",
+          "description": "Path to the local kdspeak binary."
+        },
+        "kdspeak.modelPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Piper .onnx voice file."
+        },
+        "kdspeak.configPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the matching .onnx.json voice config."
+        },
+        "kdspeak.serverUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Optional local server URL such as http://127.0.0.1:59125. When set, the extension posts to /speak instead of running the binary."
+        }
+      }
+    }
+  }
+}

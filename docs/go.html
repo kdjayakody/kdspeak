@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak Go</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>Go</h1>
+<p>The package in <code>bindings/go</code> calls the C ABI. Build the shared library, then point the linker at it.</p>
+<pre><code>cargo build --release
+export CGO_LDFLAGS="-L$(pwd)/target/release"
+export LD_LIBRARY_PATH="$(pwd)/target/release"
+go run ./bindings/go/example voice.onnx voice.onnx.json "ආයුබෝවන්" hello.wav
+</code></pre>
+<p>On macOS use <code>DYLD_LIBRARY_PATH</code>. On Windows put <code>kdspeak.dll</code> next to the program. Synthesis stays on this machine.</p>
+<p><a href="./">Documentation home</a></p>
+</html>

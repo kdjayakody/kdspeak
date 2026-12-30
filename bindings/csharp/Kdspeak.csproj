@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Kdspeak</RootNamespace>
+    <AssemblyName>Kdspeak</AssemblyName>
+    <Description>Offline Sinhala text-to-speech bindings for the KDSpeak C ABI</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Example/**" />
+    <None Remove="Example/**" />
+  </ItemGroup>
+</Project>

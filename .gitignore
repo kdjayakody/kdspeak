@@ -11,6 +11,9 @@
 # Copied into the unpacked extension by extension/sync.sh
 /extension/wasm/
 
+# Copied into the Obsidian plugin by obsidian/sync.sh
+/obsidian/wasm/
+
 # Copied into the WordPress plugin by wordpress/sync.sh
 /wordpress/kdspeak/assets/worker.js
 /wordpress/kdspeak/assets/relaxed/
@@ -19,6 +22,7 @@
 
 # Optional React install used only to open the example page
 /js/node_modules/
+/js/*.tgz
 
 # Python cache from local binding checks
 __pycache__/
@@ -28,6 +32,11 @@ __pycache__/
 
 # Optional fuzz crate build output
 /fuzz/target/
+
+# C# build output
+/bindings/csharp/**/bin/
+/bindings/csharp/**/obj/
+/bindings/csharp/obj/
 
 # OS and editor files
 .DS_Store
