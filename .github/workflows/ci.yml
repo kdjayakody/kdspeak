@@ -10,8 +10,13 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  test-on:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.94.0
@@ -20,16 +25,34 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
       - run: cargo clippy --release --locked --all-targets -- -D warnings
-      - run: cargo build --release --locked --example say --bins
+      - run: cargo build --release --locked --example say --example bench --bins
       - run: cargo test --release --locked --all-targets
       - run: cargo doc --no-deps --locked
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
       - name: Build the C example
+        shell: bash
         run: |
           cargo build --release --locked
-          cc -I include examples/c/speak.c -L target/release -lkdspeak -Wl,-rpath,$PWD/target/release -o /tmp/kdspeak-speak
-          python3 -c "import sys; sys.path.insert(0,'python'); import kdspeak; print(kdspeak._library_path())"
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
+          "$PY" scripts/build_c_example.py
+          "$PY" -c "import sys; sys.path.insert(0,'python'); import kdspeak; print(kdspeak._library_path())"
       - name: JavaScript package checks
         run: node js/check.mjs
+
+  test:
+    needs: [test-on]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Linux, Windows, and macOS
+        run: |
+          if [ "${{ needs.test-on.result }}" != "success" ]; then
+            echo "test-on result: ${{ needs.test-on.result }}"
+            exit 1
+          fi
 
   package:
     runs-on: ubuntu-latest
@@ -47,3 +70,5 @@ jobs:
           python3 -m pip install --upgrade build
           python3 -m build --outdir /tmp/kdspeak-py python
           python3 -m pip install --dry-run /tmp/kdspeak-py/*.whl
+      - name: PHP plugin syntax
+        run: php -l wordpress/kdspeak/kdspeak.php
