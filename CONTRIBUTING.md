@@ -64,6 +64,22 @@ echo '[["ආයුබෝවන්", "ˈaːjubˌoːwən"]]' | cargo run --release
 4. Run `cargo fmt --all -- --check`, `cargo clippy --release --all-targets -- -D warnings` and `cargo test --release` and make sure they pass. If you change the browser engine, also run `node js/check.mjs` and `python3 scripts/check_wasm_size.py`. CI runs the test job on Linux, Windows, and macOS.
 5. Describe what changed and why in plain language.
 
+## Good first issues
+
+These open issues are suitable for a first contribution. Read the complete issue
+before starting and check the issue status again before opening a pull request.
+An issue is available when nobody has announced work on it in the issue thread.
+Do not describe an issue as claimed until you have opened a pull request.
+
+- [#61 Read Roman numerals and numbered list markers](https://github.com/kdjayakody/kdspeak/issues/61)
+- [#62 Add CLI flags for phoneme-only and JSON output](https://github.com/kdjayakody/kdspeak/issues/62)
+- [#63 Verify downloaded voice files with SHA-256 checksums](https://github.com/kdjayakody/kdspeak/issues/63)
+- [#64 Expand the built-in English word list for everyday mixed text](https://github.com/kdjayakody/kdspeak/issues/64)
+
+When choosing an issue, explain your planned change in the pull request and
+include the checks you ran. For pronunciation changes, include the input text,
+the expected phonemes, and the observed result.
+
 ## Reporting pronunciation problems
 
 Open an issue with the exact input text, what you heard, and what you expected to hear. The phoneme output from the demo's Phonemes panel or from the `say` example helps a lot.
