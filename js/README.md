@@ -40,3 +40,19 @@ function Reader() {
 The hook returns `ready`, `speak`, `stop`, and `error`. Serve `web/worker.js` next to the `relaxed`, `simd`, and `basic` builds. After the voice is cached, synthesis stays offline.
 
 `react-example.html` speaks Sinhala from a local voice file. Serve the repository root, then open `/js/react-example.html`. That page loads React from esm.sh so it can run without a bundler. An app should bundle React itself.
+
+## Node.js
+
+```js
+import { writeFile } from "node:fs/promises";
+import { createNodeEngine } from "./node.js";
+
+const tts = await createNodeEngine({
+  modelPath: "si_LK-dilu-medium.onnx",
+  configPath: "si_LK-dilu-medium.onnx.json",
+});
+await writeFile("hello.wav", tts.synthesizeWav("ආයුබෝවන්"));
+tts.free();
+```
+
+Pass `wasmBase` if the `web/` builds are not next to the repository root. The voice files stay on disk.

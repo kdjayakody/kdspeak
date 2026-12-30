@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak Node.js</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>Node.js</h1>
+<p>The Node entry reads local voice files and runs the same WebAssembly engine. Synthesis stays on this machine.</p>
+<pre><code>import { writeFile } from "node:fs/promises";
+import { createNodeEngine } from "./js/node.js";
+
+const tts = await createNodeEngine({
+  modelPath: "si_LK-dilu-medium.onnx",
+  configPath: "si_LK-dilu-medium.onnx.json",
+});
+await writeFile("hello.wav", tts.synthesizeWav("ආයුබෝවන්"));
+tts.free();
+</code></pre>
+<p><a href="./">Documentation home</a></p>
+</html>

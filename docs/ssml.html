@@ -5,7 +5,7 @@
 <title>KDSpeak SSML and lexicon</title>
 <style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
 <h1>SSML, lexicon, and phonemes</h1>
-<p>Text that starts with <code>&lt;speak&gt;</code> accepts <code>&lt;break&gt;</code>, <code>&lt;say-as&gt;</code>, <code>&lt;sub&gt;</code>, and <code>&lt;emphasis&gt;</code>. Plain text can mark emphasis with <code>*word*</code>.</p>
+<p>Text that starts with <code>&lt;speak&gt;</code> accepts <code>&lt;break&gt;</code>, <code>&lt;say-as&gt;</code>, <code>&lt;sub&gt;</code>, <code>&lt;emphasis&gt;</code>, and <code>&lt;prosody rate&gt;</code>. <code>say-as</code> accepts <code>characters</code>, <code>spell-out</code>, <code>cardinal</code>, <code>ordinal</code>, <code>telephone</code>, <code>date</code>, and <code>time</code>. Rate can be <code>slow</code>, <code>fast</code>, a number such as <code>1.2</code>, or a percentage such as <code>80%</code>. Plain text can mark emphasis with <code>*word*</code>.</p>
 <p>The spelling lexicon maps a written word to Sinhala letters. Phoneme overrides map a written word to IPA and win over the spelling lexicon.</p>
 <pre><code>tts.addWord("Colombo", "කොළඹ");
 tts.addPhonemes("KDSpeak", "keː dˈiː spiːk");

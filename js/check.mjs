@@ -8,6 +8,8 @@ const types = readFileSync(join(root, "index.d.ts"), "utf8");
 const source = readFileSync(join(root, "index.js"), "utf8");
 const reactSource = readFileSync(join(root, "react.js"), "utf8");
 const reactTypes = readFileSync(join(root, "react.d.ts"), "utf8");
+const nodeSource = readFileSync(join(root, "node.js"), "utf8");
+const nodeTypes = readFileSync(join(root, "node.d.ts"), "utf8");
 
 const fail = (message) => {
   console.error(message);
@@ -43,4 +45,9 @@ if (!reactTypes.includes("ready: boolean")) fail("react types must declare ready
 if (!reactTypes.includes("speak(text: string")) fail("react types must declare speak");
 if (!reactTypes.includes("stop(): void")) fail("react types must declare stop");
 if (!reactTypes.includes("error: string | null")) fail("react types must declare error");
+if (!pkg.exports?.["./node"]?.import) fail("package must export ./node");
+if (!nodeSource.includes("export async function createNodeEngine")) fail("node.js must export createNodeEngine");
+if (!nodeSource.includes("synthesizeWav")) fail("node engine must write WAV bytes");
+if (!nodeTypes.includes("createNodeEngine")) fail("node types must declare createNodeEngine");
+if (!nodeTypes.includes("synthesizeWav(text: string): Uint8Array")) fail("node types must declare synthesizeWav");
 console.log("js package checks passed");

@@ -24,6 +24,7 @@ export interface KDSpeakEngine {
   phonemesJson(): string;
   loadPhonemes(json: string): number;
   subtitles(text: string, format: "srt" | "vtt"): string;
+  wordTimings(text: string, index: number, durationMs: number): string;
   free(): void;
 }
 
