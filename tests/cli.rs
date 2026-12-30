@@ -11,6 +11,26 @@ fn profile_dir() -> PathBuf {
     path
 }
 
+fn bench_bin() -> PathBuf {
+    static BIN: OnceLock<PathBuf> = OnceLock::new();
+    BIN.get_or_init(|| {
+        let mut path = profile_dir();
+        path.push("examples");
+        path.push(format!("bench{}", std::env::consts::EXE_SUFFIX));
+        assert!(
+            path.exists(),
+            "build the example first: cargo build --example bench{}",
+            if cfg!(debug_assertions) {
+                ""
+            } else {
+                " --release"
+            }
+        );
+        path
+    })
+    .clone()
+}
+
 fn say_bin() -> PathBuf {
     static BIN: OnceLock<PathBuf> = OnceLock::new();
     BIN.get_or_init(|| {
@@ -56,6 +76,10 @@ fn say() -> Command {
 
 fn kdspeak() -> Command {
     Command::new(kdspeak_bin())
+}
+
+fn bench() -> Command {
+    Command::new(bench_bin())
 }
 
 #[test]
@@ -191,4 +215,37 @@ fn help_mentions_stdin() {
     let out = say().arg("--help").output().expect("run say --help");
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("stdin"));
+}
+
+#[test]
+fn bench_help_lists_json() {
+    let out = bench().arg("--help").output().expect("run bench --help");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("--json"));
+    assert!(stdout.contains("real-time factor"));
+}
+
+#[test]
+fn bench_json_skips_without_voice_files() {
+    let out = bench()
+        .args([
+            "--json",
+            "missing-kdspeak-voice.onnx",
+            "missing-kdspeak-voice.onnx.json",
+        ])
+        .output()
+        .expect("run bench --json");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("skip: voice files not found"), "{err}");
+    assert!(out.stdout.is_empty());
 }

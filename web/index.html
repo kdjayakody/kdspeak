@@ -40,43 +40,55 @@
   .hint { margin: 8px 0 0; color: var(--soft); font-size: 15px }
   select { flex: 1 1 180px; min-width: 0; max-width: 100%; min-height: 44px; padding: 6px 12px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px }
   #samples button { padding: 6px 12px }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px }
+  .toolbar h1 { margin: 0 }
+  #readingMode[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on) }
+  body.reading-mode main { max-width: 760px }
+  body.reading-mode textarea { min-height: 42vh; font-size: 24px; line-height: 1.7 }
+  body.reading-mode #speak, body.reading-mode #pause, body.reading-mode #stop { min-height: 56px; font-size: 22px; flex: 1 1 140px }
+  body.reading-mode .secondary { display: none }
+  .nav-links { margin: 18px 0 0; font-size: 15px }
+  .nav-links a { color: var(--accent) }
 </style>
 <main>
-  <h1>KDSpeak <small style="font-size:18px;font-weight:400;color:var(--soft)">· සිංහල හඬ</small></h1>
+  <div class="toolbar">
+    <h1>KDSpeak <small style="font-size:18px;font-weight:400;color:var(--soft)">· සිංහල හඬ</small></h1>
+    <button type="button" id="readingMode" aria-pressed="false" aria-label="Reading mode, කියවීමේ ප්‍රකාරය">Reading mode</button>
+  </div>
   <textarea id="text" aria-label="කියවන්න ඕන පෙළ">ආයුබෝවන්! මම සිංහලෙන් කතා කරනවා. අද උදේ 7.30 ට කුරුණෑගල බස් එකේ සෙනඟ 45 ක් හිටියා.</textarea>
-  <div class="row" id="samples">
+  <div class="row secondary" id="samples">
     <button type="button" data-sample="ආයුබෝවන්! සුබ උදෑසනක්.">ආචාරය</button>
     <button type="button" data-sample="රු. 1,250.50 ක් ගෙවන්න. අද උදේ 7.30 ට එන්න.">මුදල් සහ වේලාව</button>
     <button type="button" data-sample="2026-12-26 රැස්වීම තියෙනවා.">දිනය</button>
     <button type="button" data-sample="ඔයාට කොහොමද? අද එන්න පුළුවන්ද?">ප්‍රශ්නය</button>
     <button type="button" data-sample="YouTube එකේ video එක බලන්න. මගේ phone එකේ WhatsApp තියෙනවා.">සිංහල සහ English</button>
   </div>
-  <p class="hint">නියැදියක් තේරුවොත් පෙළ පෙට්ටිය පිරෙනවා. කියවන්න බොත්තම ඔබන්න.</p>
-  <div class="row">
+  <p class="hint secondary">නියැදියක් තේරුවොත් පෙළ පෙට්ටිය පිරෙනවා. කියවන්න බොත්තම ඔබන්න.</p>
+  <div class="row secondary">
     <label>Voice <select id="voice" aria-label="Voice"></select></label>
   </div>
   <div class="row">
-    <button class="main" id="speak" disabled>කියවන්න</button>
-    <button id="pause" disabled>නවත්වා තබන්න</button>
-    <button id="stop" disabled>නවත්වන්න</button>
-    <button id="save" disabled>WAV බාගන්න</button>
-    <button id="saveSrt" disabled>SRT බාගන්න</button>
-    <button id="saveVtt" disabled>VTT බාගන්න</button>
+    <button class="main" id="speak" disabled aria-label="කියවන්න, Speak">කියවන්න</button>
+    <button id="pause" disabled aria-label="නවත්වා තබන්න, Pause">නවත්වා තබන්න</button>
+    <button id="stop" disabled aria-label="නවත්වන්න, Stop">නවත්වන්න</button>
+    <button class="secondary" id="save" disabled aria-label="WAV බාගන්න">WAV බාගන්න</button>
+    <button class="secondary" id="saveSrt" disabled aria-label="SRT බාගන්න">SRT බාගන්න</button>
+    <button class="secondary" id="saveVtt" disabled aria-label="VTT බාගන්න">VTT බාගන්න</button>
   </div>
   <p class="hint">Ctrl/Cmd+Enter කියවන්න. Escape නවත්වන්න.</p>
-  <div class="row">
+  <div class="row secondary">
     <label>වේගය <input id="speed" type="range" min="0.6" max="1.6" step="0.05" value="1" aria-valuetext="1"><span class="value" id="speedValue">1</span></label>
     <label>හැඟීම <input id="mood" type="range" min="0" max="1" step="0.05" value="0.5" aria-valuetext="0.5"><span class="value" id="moodValue">0.5</span></label>
     <label>ශබ්දය <input id="volume" type="range" min="0" max="1.5" step="0.05" value="1" aria-valuetext="1"><span class="value" id="volumeValue">1</span></label>
     <label>පිච් <input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1" aria-valuetext="1"><span class="value" id="pitchValue">1</span></label>
   </div>
-  <label class="row"><input id="singlish" type="checkbox"> Singlish (romanised Sinhala) කියවන්න</label>
-  <label class="row"><input id="spellUnknown" type="checkbox"> නොදන්නා English වචන අකුරෙන් අකුර කියවන්න</label>
+  <label class="row secondary"><input id="singlish" type="checkbox"> Singlish (romanised Sinhala) කියවන්න</label>
+  <label class="row secondary"><input id="spellUnknown" type="checkbox"> නොදන්නා English වචන අකුරෙන් අකුර කියවන්න</label>
   <p id="status" role="status" aria-live="polite"></p>
   <ol id="lines" hidden></ol>
-  <audio id="player" controls hidden></audio>
+  <audio class="secondary" id="player" controls hidden></audio>
   <ul id="skipped" hidden></ul>
-  <details>
+  <details class="secondary">
     <summary>වචන උච්චාරණය උගන්වන්න</summary>
     <p>English වචනයක් සහ ඒක කියවන සිංහල අකුරු ලියන්න. මේ ලැයිස්තුව මේ බ්‍රවුසරයේ තියාගනී.</p>
     <form id="teach" class="row">
@@ -90,16 +102,17 @@
     </div>
     <ul id="taught"></ul>
   </details>
-  <details>
+  <details class="secondary">
     <summary>වෙනත් voice එකක්</summary>
     <p>Piper හෝ සිංහලට train කළ tiny-voca voice එකක <code>.onnx</code> සහ <code>.json</code> files දෙකම එකවර තෝරන්න. ඉහත ලැයිස්තුවේ තියෙන්නේ MIT බලපත්‍රය තහවුරු කළ voices පමණයි.</p>
     <input id="files" type="file" multiple accept=".onnx,.json" aria-label="voice files">
   </details>
-  <details>
+  <details class="secondary">
     <summary>Phonemes</summary>
     <div class="row"><button id="copy" type="button">Phonemes පිටපත් කරන්න</button></div>
     <pre id="phonemes"></pre>
   </details>
+  <p class="nav-links secondary"><a href="./bench.html">Benchmark dashboard</a></p>
 </main>
 <script type="module">
   // Built-in voices whose model cards list an MIT licence. Host your own copy for production.
@@ -119,6 +132,7 @@
   };
   const STORE = "kdspeak-lexicon";
   const VOICE_STORE = "kdspeak-voice";
+  const READING_STORE = "kdspeak-reading-mode";
   const $ = (id) => document.getElementById(id);
   const worker = new Worker("./worker.js", { type: "module" });
   let context, rate, build, id = 0, playAt = 0, sources = [], clips = [], pauses = [], spent = 0, wavUrl = "", ready = false, paused = false, marks = [], follow = 0, lastStatus = "", beforePause = "";
@@ -494,6 +508,17 @@
       $("speak").click();
     }
   });
+  const applyReadingMode = (on) => {
+    document.body.classList.toggle("reading-mode", on);
+    $("readingMode").setAttribute("aria-pressed", on ? "true" : "false");
+    localStorage.setItem(READING_STORE, on ? "1" : "0");
+  };
+  $("readingMode").onclick = () => {
+    const on = $("readingMode").getAttribute("aria-pressed") !== "true";
+    applyReadingMode(on);
+    status(on ? "Reading mode is on. කියවීමේ ප්‍රකාරය ක්‍රියාත්මකයි." : "Reading mode is off.");
+  };
+  applyReadingMode(localStorage.getItem(READING_STORE) === "1");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   renderTaught();
   loadChosenVoice();
