@@ -247,6 +247,10 @@ The voice models are not part of this repository. They are downloaded from Huggi
 
 Contributions are welcome, from fixing a mispronounced word to adding tests or improving the demo. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [open issues](https://github.com/kdjayakody/kdspeak/issues).
 
+## Support the project
+
+If you find KDSpeak useful, consider [sponsoring it on GitHub](https://github.com/sponsors/kdjayakody). Your sponsorship helps keep the project free, offline and maintained.
+
 ## Roadmap
 
 Open the [issue tracker](https://github.com/kdjayakody/kdspeak/issues) for remaining work, including more voices and the good-first pronunciation tasks.
