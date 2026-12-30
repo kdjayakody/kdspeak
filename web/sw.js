@@ -1,9 +1,10 @@
-const CACHE = "kdspeak-shell-v4";
+const CACHE = "kdspeak-shell-v5";
 const SHELL = [
   "./",
   "./index.html",
   "./bench.html",
   "./worker.js",
+  "./reader.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",

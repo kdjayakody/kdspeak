@@ -45,7 +45,7 @@ const handle = {
     tts = next;
     postMessage({ type: "ready", build, sampleRate: tts.sampleRate });
   },
-  async speak({ id, text, speed, expressiveness, volume, pitch, singlish, spellUnknown }) {
+  async speak({ id, text, fromSentence, speed, expressiveness, volume, pitch, singlish, spellUnknown }) {
     current = id;
     tts.speed = speed;
     tts.expressiveness = expressiveness;
@@ -56,11 +56,15 @@ const handle = {
     const count = tts.sentenceCount(text);
     const sentences = Array.from({ length: count }, (_, i) => tts.sentenceText(text, i));
     postMessage({ type: "plan", id, count, sentences, phonemes: tts.phonemes(text), skipped: tts.skippedWords(text) });
-    for (let i = 0; i < count; i++) {
+    const start = Math.max(0, Math.min(count, Number(fromSentence) || 0));
+    for (let i = start; i < count; i++) {
       await new Promise((r) => setTimeout(r)); // let a newer request or a stop in
       if (current !== id) return;
       const start = performance.now(), audio = tts.speakSentence(text, i);
-      postMessage({ type: "audio", id, index: i, audio, pause: tts.sentencePause(text, i), ms: performance.now() - start }, [audio.buffer]);
+      const durationMs = Math.round((audio.length / tts.sampleRate) * 1000);
+      let words = [];
+      try { words = JSON.parse(tts.wordTimings(text, i, durationMs)); } catch { words = []; }
+      postMessage({ type: "audio", id, index: i, audio, pause: tts.sentencePause(text, i), ms: performance.now() - start, words }, [audio.buffer]);
     }
     postMessage({ type: "done", id });
   },

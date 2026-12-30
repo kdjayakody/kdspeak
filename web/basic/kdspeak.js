@@ -339,6 +339,29 @@ export class KDSpeak {
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v2;
     }
+    /**
+     * JSON word timings for sentence `index` over `durationMs`.
+     * @param {string} text
+     * @param {number} index
+     * @param {number} duration_ms
+     * @returns {string}
+     */
+    wordTimings(text, index, duration_ms) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const val2 = +index;
+            const val3 = +duration_ms;
+            const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.kdspeak_wordTimings(this.__wbg_ptr, ptr0, len0, val2, val3);
+            deferred4_0 = ret[0];
+            deferred4_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+        }
+    }
 }
 if (Symbol.dispose) KDSpeak.prototype[Symbol.dispose] = KDSpeak.prototype.free;
 function __wbg_get_imports() {
