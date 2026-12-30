@@ -48,6 +48,8 @@ cargo +nightly fuzz run normalize
 
 ## Checking pronunciation
 
+`eval/cases.json` is the fixed pronunciation and pause set. Run `cargo run --release --example eval` to check it without a voice model.
+
 `examples/compare.rs` reads a JSON list of `[text, expected phonemes]` pairs on stdin and prints any mismatches:
 
 ```sh
