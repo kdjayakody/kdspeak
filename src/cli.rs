@@ -5,6 +5,7 @@ use crate::wav::wav_bytes;
 use std::{
     env, fs,
     io::{self, Write},
+    path::PathBuf,
     time::Instant,
 };
 
@@ -12,6 +13,7 @@ const USAGE: &str = "\
 usage: kdspeak [OPTIONS] MODEL CONFIG TEXT OUT.wav
        kdspeak serve --model MODEL --config CONFIG [--bind 127.0.0.1:59125]
        kdspeak batch --model MODEL --config CONFIG --in DIR --out DIR [OPTIONS]
+       kdspeak audiobook --model MODEL --config CONFIG --in BOOK.txt --out DIR [OPTIONS]
 
 Options:
   --speed <value>           Speech speed (default 1.0; larger is faster)
@@ -36,6 +38,8 @@ The EXPRESSIVENESS environment variable is still read when --expressiveness is o
 {\"text\":\"...\",\"speed\":1.0} as audio/wav. It binds to 127.0.0.1 unless --bind is set.
 
 `kdspeak batch` loads the voice once and writes one WAV for every .txt file in --in.
+
+`kdspeak audiobook` splits --in at Markdown headings or --- lines and writes chapter-01.wav and chapters.json.
 ";
 
 #[derive(Debug)]
@@ -213,6 +217,9 @@ pub fn run(program: &str) -> Result<(), Box<dyn std::error::Error>> {
     if raw.first().map(String::as_str) == Some("batch") {
         return run_batch(&raw[1..]);
     }
+    if raw.first().map(String::as_str) == Some("audiobook") {
+        return run_audiobook(&raw[1..]);
+    }
     let parsed = match parse_args(raw) {
         Ok(args) => args,
         Err(msg) if msg == "help" => {
@@ -316,6 +323,61 @@ fn apply_voice_options(
     if spell_unknown {
         tts.set_spell_unknown(true);
     }
+    Ok(())
+}
+
+fn run_audiobook(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let mut model = None;
+    let mut config = None;
+    let mut input = None;
+    let mut output = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--help" | "-h" => {
+                println!(
+                    "usage: kdspeak audiobook --model MODEL --config CONFIG --in BOOK.txt --out DIR"
+                );
+                return Ok(());
+            }
+            "--model" => {
+                i += 1;
+                model = Some(args.get(i).ok_or("--model needs a path")?.clone());
+            }
+            "--config" => {
+                i += 1;
+                config = Some(args.get(i).ok_or("--config needs a path")?.clone());
+            }
+            "--in" => {
+                i += 1;
+                input = Some(args.get(i).ok_or("--in needs a file")?.clone());
+            }
+            "--out" => {
+                i += 1;
+                output = Some(args.get(i).ok_or("--out needs a directory")?.clone());
+            }
+            other => return Err(format!("unknown audiobook option {other}").into()),
+        }
+        i += 1;
+    }
+    let model = model.ok_or("audiobook needs --model")?;
+    let config = config.ok_or("audiobook needs --config")?;
+    let input = input.ok_or("audiobook needs --in")?;
+    let output = output.ok_or("audiobook needs --out")?;
+    let tts = Tts::new(fs::read(&model)?, &fs::read_to_string(&config)?)?;
+    let text = fs::read_to_string(&input)?;
+    let chapters = crate::chapters::split(&text);
+    fs::create_dir_all(&output)?;
+    for (index, chapter) in chapters.iter().enumerate() {
+        let audio = tts.synthesize(&chapter.text)?;
+        let path = PathBuf::from(&output).join(format!("chapter-{:02}.wav", index + 1));
+        fs::write(path, wav_bytes(tts.sample_rate, &audio))?;
+    }
+    fs::write(
+        PathBuf::from(&output).join("chapters.json"),
+        crate::chapters::index_json(&chapters),
+    )?;
+    println!("{} chapters", chapters.len());
     Ok(())
 }
 

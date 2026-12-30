@@ -1,11 +1,13 @@
 //! A tiny SSML subset. Input that does not start with `<speak>` is left alone.
 //! Unknown tags are dropped; their inner text is kept. Malformed markup never panics.
 
-/// One piece of expanded SSML: spoken text, or a pause in milliseconds.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One piece of expanded SSML: spoken text, a pause, or a speaking-rate change.
+#[derive(Clone, Debug, PartialEq)]
 pub enum Piece {
     Text(String),
     Break(u32),
+    /// Speaking-rate multiplier. 1.0 is the engine default.
+    Rate(f32),
 }
 
 /// Expand SSML when `text` starts with `<speak>`. Otherwise return the original text.
@@ -28,6 +30,7 @@ fn parse(text: &str) -> Vec<Piece> {
     let mut i = 0;
     let mut pieces = Vec::new();
     let mut buf = String::new();
+    let mut rates = vec![1.0f32];
     while i < chars.len() {
         if chars[i] != '<' {
             buf.push(chars[i]);
@@ -52,6 +55,16 @@ fn parse(text: &str) -> Vec<Piece> {
                 buf.push_str(&inner);
                 buf.push('*');
             }
+            Tag::Prosody { rate } => {
+                rates.push(rate);
+                pieces.push(Piece::Rate(rate));
+            }
+            Tag::ProsodyEnd => {
+                if rates.len() > 1 {
+                    rates.pop();
+                }
+                pieces.push(Piece::Rate(*rates.last().unwrap_or(&1.0)));
+            }
             Tag::Skip => {}
         }
     }
@@ -73,6 +86,8 @@ enum Tag {
     SayAs { interpret: String, inner: String },
     Sub { alias: String },
     Emphasis { inner: String },
+    Prosody { rate: f32 },
+    ProsodyEnd,
     Skip,
 }
 
@@ -163,6 +178,9 @@ fn read_tag(chars: &[char], start: usize) -> Option<(Tag, usize)> {
         attrs.push((attr, value));
     }
     if closing {
+        if name == "prosody" {
+            return Some((Tag::ProsodyEnd, i));
+        }
         return Some((Tag::Skip, i));
     }
     match name.as_str() {
@@ -182,6 +200,12 @@ fn read_tag(chars: &[char], start: usize) -> Option<(Tag, usize)> {
             let (inner, end) = take_until_close(chars, i, "emphasis");
             Some((Tag::Emphasis { inner }, end))
         }
+        "prosody" => Some((
+            Tag::Prosody {
+                rate: parse_rate(attr(&attrs, "rate").as_deref()),
+            },
+            i,
+        )),
         _ => Some((Tag::Skip, i)),
     }
 }
@@ -245,13 +269,60 @@ fn parse_time(raw: &str) -> Option<u32> {
     t.parse().ok()
 }
 
+fn parse_rate(raw: Option<&str>) -> f32 {
+    let Some(raw) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return 1.0;
+    };
+    let lower = raw.to_ascii_lowercase();
+    let rate = match lower.as_str() {
+        "x-slow" => 0.6,
+        "slow" => 0.8,
+        "medium" | "default" => 1.0,
+        "fast" => 1.25,
+        "x-fast" => 1.5,
+        other if other.ends_with('%') => other
+            .trim_end_matches('%')
+            .trim()
+            .parse::<f32>()
+            .map(|n| n / 100.0)
+            .unwrap_or(1.0),
+        other => other.parse::<f32>().unwrap_or(1.0),
+    };
+    rate.clamp(0.4, 2.5)
+}
+
 fn say_as(interpret: &str, inner: &str) -> String {
     match interpret.trim().to_ascii_lowercase().as_str() {
         "characters" | "spell-out" => spell(inner),
         "cardinal" => inner
             .chars()
-            .filter(|c| c.is_ascii_digit())
+            .filter(|c| c.is_ascii_digit() || crate::normalize::sinhala_digit(*c).is_some())
+            .map(|c| crate::normalize::sinhala_digit(c).unwrap_or(c))
             .collect::<String>(),
+        "ordinal" => {
+            let digits: String = inner
+                .chars()
+                .filter_map(|c| {
+                    crate::normalize::sinhala_digit(c).or(c.is_ascii_digit().then_some(c))
+                })
+                .collect();
+            digits
+                .parse::<u64>()
+                .map(crate::normalize::ordinal)
+                .unwrap_or_else(|_| inner.to_string())
+        }
+        "telephone" => inner
+            .chars()
+            .filter_map(|c| {
+                if c == '+' {
+                    Some('+')
+                } else {
+                    crate::normalize::sinhala_digit(c).or(c.is_ascii_digit().then_some(c))
+                }
+            })
+            .flat_map(|c| [c, ' '])
+            .collect::<String>(),
+        "date" | "time" => inner.to_string(),
         _ => inner.to_string(),
     }
 }
@@ -296,11 +367,45 @@ mod tests {
     }
 
     #[test]
+    fn say_as_ordinal_and_telephone() {
+        let ordinal = expand(r#"<speak><say-as interpret-as="ordinal">2</say-as></speak>"#);
+        let text: String = ordinal
+            .iter()
+            .filter_map(|p| match p {
+                Piece::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(text.contains("දෙවෙනි"), "{text}");
+        let phone = expand(r#"<speak><say-as interpret-as="telephone">077</say-as></speak>"#);
+        let digits: String = phone
+            .iter()
+            .filter_map(|p| match p {
+                Piece::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(digits.contains('0') && digits.contains('7'), "{digits}");
+    }
+
+    #[test]
+    fn prosody_rate_marks_the_span() {
+        let pieces = expand(r#"<speak>මම <prosody rate="slow">හෙමින්</prosody> කියවමි.</speak>"#);
+        assert!(pieces
+            .iter()
+            .any(|p| matches!(p, Piece::Rate(r) if (*r - 0.8).abs() < 0.001)));
+        assert!(pieces
+            .iter()
+            .any(|p| matches!(p, Piece::Rate(r) if (*r - 1.0).abs() < 0.001)));
+    }
+
+    #[test]
     fn malformed_does_not_panic() {
         let _ = expand("<speak>");
         let _ = expand("<speak><break");
         let _ = expand("<speak><say-as>12");
         let _ = expand("<speak><unknown>මම</unknown></speak>");
+        let _ = expand("<speak><prosody rate=\"slow\">මම");
         let emphasised = expand("<speak>මෙය <emphasis>වැදගත්</emphasis> ය.</speak>");
         let text: String = emphasised
             .iter()

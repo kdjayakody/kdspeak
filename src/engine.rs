@@ -122,7 +122,7 @@ impl Tts {
         })
     }
 
-    fn style(&self) -> Style {
+    pub(crate) fn style(&self) -> Style {
         match self.kind {
             Kind::Piper { .. } => Style::Espeak,
             Kind::TinyVoca { .. } => Style::Natural,
@@ -185,29 +185,38 @@ impl Tts {
     pub fn speak(&self, sentence: &[Token]) -> Result<Vec<f32>, String> {
         let mut out = Vec::new();
         let mut start = 0;
+        let mut rate = 1.0f32;
         for (i, token) in sentence.iter().enumerate() {
             let last = i + 1 == sentence.len();
-            if matches!(token, Token::Mark(',')) && !last {
-                if start <= i {
-                    out.extend(self.speak_clause(&sentence[start..=i])?);
-                    let pause = self.sample_rate as usize
-                        * crate::normalize::COMMA_PAUSE_MS as usize
-                        / 1000;
-                    out.extend(std::iter::repeat_n(0.0, pause));
+            let comma = matches!(token, Token::Mark(',')) && !last;
+            let split = comma || matches!(token, Token::Rate(_));
+            if split {
+                let end = if comma { i + 1 } else { i };
+                if start < end {
+                    out.extend(self.speak_clause(&sentence[start..end], rate)?);
+                    if comma {
+                        let pause = self.sample_rate as usize
+                            * crate::normalize::COMMA_PAUSE_MS as usize
+                            / 1000;
+                        out.extend(std::iter::repeat_n(0.0, pause));
+                    }
+                }
+                if let Token::Rate(value) = token {
+                    rate = *value;
                 }
                 start = i + 1;
             }
         }
         if start < sentence.len() {
-            out.extend(self.speak_clause(&sentence[start..])?);
+            out.extend(self.speak_clause(&sentence[start..], rate)?);
         } else if out.is_empty() {
-            out.extend(self.speak_clause(sentence)?);
+            out.extend(self.speak_clause(sentence, 1.0)?);
         }
         Ok(out)
     }
 
-    fn speak_clause(&self, sentence: &[Token]) -> Result<Vec<f32>, String> {
-        let speed = self.speed.clamp(0.4, 2.5);
+    fn speak_clause(&self, sentence: &[Token], rate: f32) -> Result<Vec<f32>, String> {
+        let speed = (self.speed * rate).clamp(0.4, 2.5);
         match &self.kind {
             Kind::Piper {
                 ids,
@@ -557,7 +566,7 @@ pub fn ipa_with(sentence: &[Token], style: Style, normalizer: Option<&Normalizer
                 s.push_str(&g2p::to_ipa(&words));
             }
             Token::Mark('\n') => s.push('.'),
-            Token::Break(_) => {}
+            Token::Break(_) | Token::Rate(_) => {}
             Token::Mark(c) => s.push(*c),
         }
     }
@@ -609,7 +618,7 @@ fn tiny_voca_tokens(
                     after_phone = true;
                 }
             }
-            Token::Break(_) => {}
+            Token::Break(_) | Token::Rate(_) => {}
             Token::Mark(c) => {
                 x.push(id(&c.to_string())?);
                 stress.push(0);
@@ -620,4 +629,41 @@ fn tiny_voca_tokens(
     x.push(id("<eos>")?);
     stress.push(0);
     Ok((x, stress))
+}
+
+/// Word start and end times for one spoken sentence, in milliseconds.
+/// Durations follow each word's phoneme length. The times are estimates.
+pub fn word_timings(
+    sentence: &[Token],
+    duration_ms: u32,
+    style: Style,
+    normalizer: Option<&Normalizer>,
+) -> Vec<(String, u32, u32)> {
+    let words: Vec<(String, usize)> = sentence
+        .iter()
+        .filter_map(|token| match token {
+            Token::Word(word) => {
+                let ipa = ipa_with(std::slice::from_ref(token), style, normalizer);
+                let weight = ipa.chars().filter(|c| !c.is_whitespace()).count().max(1);
+                Some((word.clone(), weight))
+            }
+            _ => None,
+        })
+        .collect();
+    if words.is_empty() || duration_ms == 0 {
+        return Vec::new();
+    }
+    let total: usize = words.iter().map(|(_, weight)| *weight).sum();
+    let mut at = 0u32;
+    let mut out = Vec::new();
+    for (i, (word, weight)) in words.iter().enumerate() {
+        let end = if i + 1 == words.len() {
+            duration_ms
+        } else {
+            at + ((duration_ms as u64 * *weight as u64) / total as u64) as u32
+        };
+        out.push((word.clone(), at, end.max(at)));
+        at = end;
+    }
+    out
 }

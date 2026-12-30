@@ -13,6 +13,7 @@ fn said(t: &str) -> String {
             Token::Word(w) => w.clone(),
             Token::Mark(c) => c.to_string(),
             Token::Break(ms) => format!("[{ms}ms]"),
+            Token::Rate(rate) => format!("[rate {rate}]"),
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -44,6 +45,8 @@ fn numbers() {
 fn written_forms() {
     assert_eq!(said("රු. 1,250.50 ක්"), "රුපියල් එක්දහස් දෙසිය පනහයි සත පනහක්");
     assert_eq!(said("Rs 500"), "රුපියල් පන්සියය");
+    assert_eq!(said("LKR 500"), "රුපියල් පන්සියය");
+    assert_eq!(said("රුපියල් 250"), "රුපියල් දෙසිය පනහ");
     assert_eq!(said("25%"), "සියයට විසිපහ");
     assert_eq!(said("3.14"), "තුන දශම එක හතර");
     assert_eq!(said("7.30 ට එන්න"), "හතයි තිහට එන්න");
@@ -65,6 +68,10 @@ fn dates_and_ordinals() {
     assert_eq!(said("29.02.2024"), "දෙදහස් විසිහතර පෙබරවාරි විසිනවවෙනිදා");
     assert_eq!(said("26/12/2026 ට"), "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදාට");
     assert_eq!(said("26.12.2026 දා"), "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා");
+    assert_eq!(said("26 December 2026"), "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා");
+    assert_eq!(said("26 දෙසැම්බර් 2026"), "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා");
+    assert_eq!(said("December 26, 2026"), "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා");
+    assert_eq!(said("ක්‍රි.ව. 2026"), "ක්‍රිස්තු වර්ෂ දෙදහස් විසිහය");
     // Invalid calendar dates stay as separate numbers.
     assert_eq!(said("32/13/2026"), "තිස්දෙක දහතුන දෙදහස් විසිහය");
     assert_eq!(said("1st"), "පළවෙනි");
@@ -209,6 +216,7 @@ fn said_with(n: &Normalizer, t: &str) -> String {
             Token::Word(w) => w.clone(),
             Token::Mark(c) => c.to_string(),
             Token::Break(ms) => format!("[{ms}ms]"),
+            Token::Rate(rate) => format!("[rate {rate}]"),
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -287,6 +295,17 @@ fn ssml_subset() {
         said(r#"<speak><say-as interpret-as="cardinal">12</say-as></speak>"#),
         "දොළහ"
     );
+    assert_eq!(
+        said(r#"<speak><say-as interpret-as="ordinal">2</say-as></speak>"#),
+        "දෙවෙනි"
+    );
+    assert_eq!(
+        said(r#"<speak><say-as interpret-as="telephone">077</say-as></speak>"#),
+        "බින්දුව හත හත"
+    );
+    let slow = said(r#"<speak><prosody rate="slow">හෙමින්</prosody></speak>"#);
+    assert!(slow.contains("[rate 0.8]"), "{slow}");
+    assert!(slow.contains("හෙමින්"), "{slow}");
     assert_eq!(
         said(r#"<speak><sub alias="කොළඹ">Colombo</sub></speak>"#),
         "කොළඹ"

@@ -413,12 +413,14 @@ fn letter_name(c: char) -> &'static str {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum Token {
     Word(String),
     Mark(char),
     /// Explicit silence from SSML `<break>`, in milliseconds.
     Break(u32),
+    /// Speaking-rate multiplier from SSML `<prosody rate>`. 1.0 is the default.
+    Rate(f32),
 }
 
 pub struct Normalizer {
@@ -651,6 +653,7 @@ impl Normalizer {
         for piece in ssml::expand(text) {
             match piece {
                 Piece::Break(ms) => out.push(Token::Break(ms)),
+                Piece::Rate(rate) => out.push(Token::Rate(rate)),
                 Piece::Text(part) => {
                     let mapped = map_sinhala_digits(&part);
                     let (tokens, skipped) = self.tokens_plain(&mapped);
@@ -694,19 +697,13 @@ impl Normalizer {
                 i = end;
                 continue;
             }
-            // Money: රු. 250 / Rs. 250 / Rs 250
-            let money = [vec!['ර', 'ු'], vec!['R', 's'], vec!['R', 'S']]
-                .iter()
-                .find_map(|m| {
-                    if !c[i..].starts_with(m) || (i > 0 && is_sinhala(c[i - 1])) {
-                        return None;
-                    }
-                    let mut j = i + m.len();
-                    while j < c.len() && matches!(c[j], '.' | ' ' | '\u{a0}') {
-                        j += 1;
-                    }
-                    (j < c.len() && is_digit(c[j])).then_some(j)
-                });
+            if let Some((spoken, end)) = take_era(&c, i) {
+                say(&mut out, spoken);
+                i = end;
+                continue;
+            }
+            // Money: රු. 250 / Rs. 250 / Rs 250 / LKR 250 / රුපියල් 250
+            let money = money_prefix(&c, i);
             if let Some(j) = money {
                 say(&mut out, "රුපියල්");
                 i = j;
@@ -746,7 +743,9 @@ impl Normalizer {
                     i = end;
                     continue;
                 }
-                if let Some((day, month, year, end)) = parse_date(&c, start) {
+                if let Some((day, month, year, end)) =
+                    parse_date(&c, start).or_else(|| parse_named_date(&c, start))
+                {
                     say(&mut out, &speak_date(day, month, year));
                     i = end;
                     let mut j = i;
@@ -916,6 +915,11 @@ impl Normalizer {
                 continue;
             }
             if ch.is_ascii_alphabetic() {
+                if let Some((day, month, year, end)) = parse_named_date(&c, start) {
+                    say(&mut out, &speak_date(day, month, year));
+                    i = end;
+                    continue;
+                }
                 while i < c.len() && c[i].is_ascii_alphabetic() {
                     i += 1;
                 }
@@ -1010,6 +1014,7 @@ pub fn sentences(tokens: Vec<Token>) -> Vec<Vec<Token>> {
             }
             Token::Mark('.' | '?' | '!' | '\n') => true,
             Token::Break(_) => true,
+            Token::Rate(_) => false,
             Token::Mark(_) => words >= SOFT,
         };
         now.push(t);
@@ -1042,8 +1047,121 @@ pub fn pause_ms(sentence: &[Token]) -> u32 {
         Some(Token::Break(ms)) => *ms,
         Some(Token::Mark('?' | '!')) => 320,
         Some(Token::Mark('\n')) => 450,
+        Some(Token::Rate(_)) => pause_ms(&sentence[..sentence.len().saturating_sub(1)]),
         _ if is_question(sentence) => 320,
         _ => 220,
+    }
+}
+
+fn money_prefix(c: &[char], i: usize) -> Option<usize> {
+    const MARKS: [&[char]; 6] = [
+        &['ර', 'ු', 'ප', 'ි', 'ය', 'ල', '්'],
+        &['ර', 'ු'],
+        &['R', 's'],
+        &['R', 'S'],
+        &['L', 'K', 'R'],
+        &['l', 'k', 'r'],
+    ];
+    for mark in MARKS {
+        if !c[i..].starts_with(mark) {
+            continue;
+        }
+        if i > 0 && (is_sinhala(c[i - 1]) || c[i - 1].is_ascii_alphabetic()) {
+            continue;
+        }
+        let mut j = i + mark.len();
+        while j < c.len() && matches!(c[j], '.' | ' ' | '\u{a0}') {
+            j += 1;
+        }
+        if j < c.len() && is_digit(c[j]) {
+            return Some(j);
+        }
+    }
+    None
+}
+
+fn take_era(c: &[char], i: usize) -> Option<(&'static str, usize)> {
+    const FORMS: [(&[char], &str); 4] = [
+        (&['ක', '්', '‍', 'ර', 'ි', '.', 'ව', '.'], "ක්‍රිස්තු වර්ෂ"),
+        (&['ක', '්', 'ර', 'ි', '.', 'ව', '.'], "ක්‍රිස්තු වර්ෂ"),
+        (&['ක', '්', '‍', 'ර', 'ි', '.', 'ප', 'ූ', '.'], "ක්‍රිස්තු පූර්ව"),
+        (&['ක', '්', 'ර', 'ි', '.', 'ප', 'ූ', '.'], "ක්‍රිස්තු පූර්ව"),
+    ];
+    for (form, spoken) in FORMS {
+        if c[i..].starts_with(form) {
+            return Some((spoken, i + form.len()));
+        }
+    }
+    None
+}
+
+fn month_index(name: &str) -> Option<u64> {
+    let lower = name.to_ascii_lowercase();
+    const ENGLISH: [&str; 12] = [
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
+    ];
+    if let Some(i) = ENGLISH.iter().position(|m| *m == lower) {
+        return Some(i as u64 + 1);
+    }
+    MONTHS.iter().position(|m| *m == name).map(|i| i as u64 + 1)
+}
+
+fn read_month_name(c: &[char], mut i: usize) -> Option<(u64, usize)> {
+    i = skip_spaces(c, i);
+    let start = i;
+    if c.get(i).is_some_and(|ch| ch.is_ascii_alphabetic()) {
+        while c.get(i).is_some_and(|ch| ch.is_ascii_alphabetic()) {
+            i += 1;
+        }
+    } else if c.get(i).is_some_and(|ch| is_sinhala(*ch)) {
+        while c
+            .get(i)
+            .is_some_and(|ch| is_sinhala(*ch) || matches!(ch, '\u{200d}' | '\u{200c}'))
+        {
+            i += 1;
+        }
+    } else {
+        return None;
+    }
+    let name: String = c[start..i].iter().collect();
+    month_index(&name).map(|month| (month, i))
+}
+
+/// `26 December 2026`, `26 දෙසැම්බර් 2026`, `December 26, 2026`.
+fn parse_named_date(c: &[char], start: usize) -> Option<(u64, u64, u64, usize)> {
+    if let Some((day, after_day)) = read_uint(c, start, 2) {
+        if let Some((month, after_month)) = read_month_name(c, after_day) {
+            let year_at = skip_spaces(c, after_month);
+            if let Some((year, end)) = read_uint(c, year_at, 4) {
+                if (year_at < end && end - year_at == 4) && valid_date(day, month, year) {
+                    return Some((day, month, year, end));
+                }
+            }
+        }
+    }
+    let (month, after_month) = read_month_name(c, start)?;
+    let day_at = skip_spaces(c, after_month);
+    let (day, after_day) = read_uint(c, day_at, 2)?;
+    let mut year_at = skip_spaces(c, after_day);
+    if c.get(year_at) == Some(&',') {
+        year_at = skip_spaces(c, year_at + 1);
+    }
+    let (year, end) = read_uint(c, year_at, 4)?;
+    if end - year_at == 4 && valid_date(day, month, year) {
+        Some((day, month, year, end))
+    } else {
+        None
     }
 }
 

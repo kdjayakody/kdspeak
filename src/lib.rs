@@ -19,7 +19,9 @@
 //! The same engine builds to WebAssembly; see the `KDSpeak` class in the
 //! browser bindings.
 
+pub mod chapters;
 pub mod engine;
+pub mod eval;
 pub mod g2p;
 pub mod normalize;
 pub mod ssml;
@@ -207,6 +209,32 @@ mod wasm {
                         .join(" ")
                 })
                 .unwrap_or_default()
+        }
+
+        /// JSON word timings for sentence `index` over `durationMs`.
+        #[wasm_bindgen(js_name = wordTimings)]
+        pub fn word_timings(&self, text: &str, index: usize, duration_ms: u32) -> String {
+            let plan = self.0.plan(text).0;
+            let Some(sentence) = plan.get(index) else {
+                return "[]".into();
+            };
+            let rows = crate::engine::word_timings(
+                sentence,
+                duration_ms,
+                self.0.style(),
+                Some(&self.0.normalizer),
+            );
+            let json: Vec<serde_json::Value> = rows
+                .into_iter()
+                .map(|(word, start, end)| {
+                    serde_json::json!({
+                        "word": word,
+                        "startMs": start,
+                        "endMs": end,
+                    })
+                })
+                .collect();
+            serde_json::to_string(&json).unwrap_or_else(|_| "[]".into())
         }
     }
 }

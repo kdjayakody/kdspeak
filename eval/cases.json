@@ -1,0 +1,44 @@
+[
+  {
+    "id": "greeting",
+    "text": "ආයුබෝවන්",
+    "spoken": "ආයුබෝවන්",
+    "ipa": "ˈaːjubˌoːwən",
+    "pause_ms": 220
+  },
+  {
+    "id": "question",
+    "text": "කොහොමද?",
+    "pause_ms": 320
+  },
+  {
+    "id": "money",
+    "text": "රු. 1,250.50 ක්",
+    "spoken": "රුපියල් එක්දහස් දෙසිය පනහයි සත පනහක්"
+  },
+  {
+    "id": "date",
+    "text": "2026-12-26",
+    "spoken": "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා"
+  },
+  {
+    "id": "mixed",
+    "text": "YouTube එකේ video එක බලන්න.",
+    "spoken": "යූටියුබ් එකේ වීඩියෝ එක බලන්න"
+  },
+  {
+    "id": "ssml-pause",
+    "text": "<speak>ආයුබෝවන්<break time=\"400ms\"/></speak>",
+    "pause_ms": 400
+  },
+  {
+    "id": "lkr",
+    "text": "LKR 500",
+    "spoken": "රුපියල් පන්සියය"
+  },
+  {
+    "id": "named-date",
+    "text": "26 December 2026",
+    "spoken": "දෙදහස් විසිහය දෙසැම්බර් විසිහයවෙනිදා"
+  }
+]
