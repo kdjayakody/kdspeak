@@ -1,0 +1,9 @@
+{
+  "id": "kdspeak",
+  "name": "KDSpeak",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Speak the current note or selection offline with KDSpeak.",
+  "author": "KD Jayakody",
+  "isDesktopOnly": false
+}

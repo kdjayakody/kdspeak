@@ -18,11 +18,13 @@ Sinhala text-to-speech in pure Rust. KDSpeak runs in the browser through WebAsse
 - **Installable demo.** The GitHub Pages demo can be installed as an offline app after the first visit.
 - **Units and abbreviations.** Forms such as `5km`, `30°C`, `7:30 AM` and `පෙ.ව.` are read in Sinhala.
 - **Voice support.** Piper VITS voices work today. The runner also supports tiny-voca voices trained with Sinhala symbols.
-- **Local server, C ABI, Python bindings, a browser extension, a React hook, and a WordPress plugin** for apps that should keep the voice loaded.
+- **Local server, C ABI, Python, Go, and C# bindings, a browser extension, a VS Code extension, an Obsidian plugin, a React hook, and a WordPress plugin** for apps that should keep the voice loaded.
+- **Tamil names in Sinhala text** are transliterated with the table in [docs/tamil.html](docs/tamil.html). Roman numerals `I`–`XX` and numbered list markers are read in Sinhala.
+- **Sample sentences** are on [samples.html](https://kdjayakody.github.io/kdspeak/samples.html).
 - **Reading mode** in the demo enlarges the text and Speak controls for screen-reader use.
 - **Word highlighting, chapter export, and document opening.** The demo marks the current word, can move through Markdown chapters, and can open `.txt`, `.md`, and `.epub` files. The last text and sentence stay in the browser so a long reading can continue after a reload.
 - **More written forms.** `LKR 500`, `රුපියල් 250`, `26 December 2026`, `26 දෙසැම්බර් 2026`, and `ක්‍රි.ව. 2026` are read in Sinhala.
-- **A Node.js entry** in `js/node.js` loads the WebAssembly engine from local voice files.
+- **A Node.js entry** in `js/node.js` loads the WebAssembly engine from local voice files. The npm package includes the WebAssembly builds.
 
 ## Quick start
 
@@ -48,7 +50,21 @@ Download the voice files:
 ```sh
 curl -LO https://huggingface.co/chaturadilan/dilu-tts/resolve/main/onnx/si_LK-dilu-medium.onnx
 curl -LO https://huggingface.co/chaturadilan/dilu-tts/resolve/main/onnx/si_LK-dilu-medium.onnx.json
+python3 scripts/check_voice.py si_LK-dilu-medium.onnx si_LK-dilu-medium.onnx.json
 ```
+
+SHA-256 of the listed MIT voice files:
+
+| File | SHA-256 |
+|---|---|
+| `si_LK-dilu-medium.onnx` | `04f56c9ed332e976ff8549b6420387d1b39f59b502a897ebc6b2ea6745502b9d` |
+| `si_LK-dilu-medium.onnx.json` | `c30fb4b53afe9249a45902d529f87b334c38fcd657f4762e3f5b72beff1749b7` |
+| `si_LK-sinhala-medium.onnx` | `64265b84e6ea227070b0eed61838dd03463a17cf0c34a2cc64297cdbbee9b5d3` |
+| `si_LK-sinhala-medium.onnx.json` | `ab55a924395e70c73819d20ea620860a08821a6f1776ccfbac4bbf9f42074598` |
+| `si_LK-ashoka-medium.onnx` | `7ad3e2fae1c8abbb389abb2cc7b17624b620082193e88407791ae68b9011a166` |
+| `si_LK-ashoka-medium.onnx.json` | `ff7910b0816934384fe5d7342b64a84596837fba513547062dada08844b2c184` |
+
+The demo worker checks the same digests after a download and refuses a truncated file.
 
 Then synthesize a WAV file:
 
@@ -56,7 +72,7 @@ Then synthesize a WAV file:
 cargo run --release -- si_LK-dilu-medium.onnx si_LK-dilu-medium.onnx.json "ආයුබෝවන්" hello.wav
 ```
 
-The `kdspeak` binary accepts `--speed`, `--pitch`, `--volume`, `--expressiveness`, `--lexicon`, `--ipa-lexicon`, `--singlish`, `--spell-unknown`, `--srt`, `--vtt` and `--help`. Use `-` as the text to read stdin, and `-` as the output path to write the WAV to stdout. The `say` example still works with the same flags. `--singlish` reads unknown Latin words such as `ayubowan` as romanised Sinhala; leave it off to keep today's skip behaviour. `--spell-unknown` spells any leftover Latin word with English letter names.
+The `kdspeak` binary accepts `--speed`, `--pitch`, `--volume`, `--expressiveness`, `--lexicon`, `--ipa-lexicon`, `--singlish`, `--spell-unknown`, `--srt`, `--vtt`, `--phonemes`, `--json` and `--help`. `--phonemes` prints phoneme lines and skips WAV synthesis. `--json` prints `phonemes`, `skipped`, and the output path. Use `-` as the text to read stdin, and `-` as the output path to write the WAV to stdout. The `say` example still works with the same flags. `--singlish` reads unknown Latin words such as `ayubowan` as romanised Sinhala; leave it off to keep today's skip behaviour. `--spell-unknown` spells any leftover Latin word with English letter names.
 
 ```sh
 echo "ආයුබෝවන්" | cargo run --release -- --speed 1.1 --volume 0.9 si_LK-dilu-medium.onnx si_LK-dilu-medium.onnx.json - hello.wav
@@ -149,6 +165,22 @@ LD_LIBRARY_PATH=target/release ./speak si_LK-dilu-medium.onnx si_LK-dilu-medium.
 
 See [python/README.md](python/README.md). The bindings call the C ABI and do not use the network during synthesis.
 
+### From Go
+
+See [bindings/go/README.md](bindings/go/README.md).
+
+### From C#
+
+See [bindings/csharp/README.md](bindings/csharp/README.md).
+
+### VS Code
+
+See [vscode/README.md](vscode/README.md). The command **Speak with KDSpeak** uses a local binary or the local HTTP server.
+
+### Obsidian
+
+See [obsidian/README.md](obsidian/README.md). The plugin reads the current note with the WebAssembly engine and a voice file you choose.
+
 ### Browser extension
 
 See [extension/README.md](extension/README.md). After you download the Dilu voice once, select Sinhala text and choose **Speak with KDSpeak**. The selected text stays on the device.
@@ -186,7 +218,7 @@ cargo install wasm-bindgen-cli --version 0.2.131
 
 The worker checks which WebAssembly features the browser supports and loads `relaxed`, `simd` or `basic`.
 
-Each WebAssembly build must stay at or under 5,000,000 bytes. CI prints the three sizes and fails if a build grows past that budget. Current sizes are about 3.82 MB (`relaxed` 3,819,563 bytes, `simd` 3,819,792 bytes, `basic` 3,826,115 bytes). After a source change, rebuild with `./build.sh` and commit the new files.
+Each WebAssembly build must stay at or under 5,000,000 bytes. CI prints the three sizes and fails if a build grows past that budget. Current sizes are about 3.83 MB (`relaxed` 3,825,605 bytes, `simd` 3,825,834 bytes, `basic` 3,832,125 bytes). After a source change, rebuild with `./build.sh` and commit the new files.
 
 Time native synthesis when the voice files are in the current directory:
 
@@ -236,9 +268,14 @@ The voice models are not part of this repository. They are downloaded from Huggi
 - `src/serve.rs`: the local HTTP server
 - `src/ffi.rs`: the C ABI
 - `include/kdspeak.h`: the C header
+- `src/tamil.rs`: Tamil letters to Sinhala letters
 - `python/`: ctypes bindings
+- `bindings/go/`: Go bindings around the C ABI
+- `bindings/csharp/`: C# bindings around the C ABI
 - `extension/`: the Manifest V3 browser extension
-- `web/`: the demo page, the worker, and the WebAssembly builds
+- `vscode/`: VS Code command that speaks the selection
+- `obsidian/`: Obsidian plugin that reads the current note
+- `web/`: the demo page, sample sentences, the worker, and the WebAssembly builds
 - `js/`: typed JavaScript helpers for embedding the engine, including the React hook
 - `wordpress/`: WordPress plugin that reads page text in the browser
 - `examples/`: `say` writes a WAV file, `compare` checks phonemes against expected output, `bench` times synthesis

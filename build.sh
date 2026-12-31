@@ -17,3 +17,4 @@ build relaxed +simd128,+relaxed-simd
 build simd +simd128
 build basic -simd128
 ls -l web/*/*.wasm
+sh js/sync-wasm.sh

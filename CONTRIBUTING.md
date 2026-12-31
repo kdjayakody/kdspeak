@@ -31,7 +31,7 @@ cargo install wasm-bindgen-cli --version 0.2.131
 ./build.sh
 ```
 
-This writes `web/relaxed`, `web/simd` and `web/basic`. Please commit the rebuilt files so the live demo stays in sync with the source. Each `.wasm` file must stay at or under 5,000,000 bytes; `python3 scripts/check_wasm_size.py` checks that budget.
+This writes `web/relaxed`, `web/simd` and `web/basic`, and copies those builds into `js/wasm` for the Node package. Please commit the rebuilt files so the live demo and the package stay in sync with the source. Each `.wasm` file must stay at or under 5,000,000 bytes; `python3 scripts/check_wasm_size.py` checks that budget.
 
 The WASM GitHub Actions job rebuilds with Rust 1.94.0 and `wasm-bindgen` 0.2.131, then fails if the output differs from the committed files. `build.sh` sets `CARGO_INCREMENTAL=0`, `SOURCE_DATE_EPOCH=0`, and remaps source paths so a rebuild on the same toolchain can be compared byte for byte. If a local rebuild differs, check `rustc --version` and `wasm-bindgen --version` before changing the committed files.
 

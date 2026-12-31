@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak voice quantization</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>Int8 voice quantization</h1>
+<p>The Dilu model card lists an MIT licence: <a href="https://huggingface.co/chaturadilan/dilu-tts">https://huggingface.co/chaturadilan/dilu-tts</a>. MIT allows a derived int8 export, as long as the licence notice is kept. RTen 0.28 can run ONNX models that use <code>QuantizeLinear</code>, <code>DequantizeLinear</code>, <code>DynamicQuantizeLinear</code>, <code>MatMulInteger</code>, and <code>ConvInteger</code>.</p>
+<p>A local dynamic int8 export of <code>si_LK-dilu-medium.onnx</code> was measured on this machine. The default demo download stays the float MIT voice.</p>
+<table>
+  <tr><th>Model</th><th>Size</th><th>Real-time factor</th></tr>
+  <tr><td>Float Dilu</td><td>63,531,379 bytes</td><td>0.064</td></tr>
+  <tr><td>Dynamic int8 Dilu</td><td>19,349,586 bytes</td><td>0.072</td></tr>
+</table>
+<p>The evaluation paragraph produced 14.65 s of float speech and 14.61 s of int8 speech. Two evaluation sentences, <code>ආයුබෝවන්</code> and <code>රු. 1,250.50 ක් ගෙවන්න.</code>, synthesized with both files. The int8 file is optional: pass it as the model path. It is not committed, and the demo still downloads the float voice.</p>
+<pre><code>kdspeak si_LK-dilu-medium.int8.onnx si_LK-dilu-medium.onnx.json "ආයුබෝවන්" hello.wav
+</code></pre>
+<p><a href="./">Documentation home</a></p>
+</html>

@@ -1,14 +1,44 @@
 // Runs the voice off the main thread, so the page never freezes.
+import { assertChecksum } from "./voice-checksums.js";
+
 const valid = (b) => WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, ...b]));
-const build = valid([10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]) ? "relaxed"
+const simdBuild = valid([10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]) ? "relaxed"
   : valid([10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]) ? "simd" : "basic";
+
+async function pickBuild() {
+  // GitHub Pages cannot set COOP/COEP, so SharedArrayBuffer is usually missing.
+  // Use the threaded build only when the page is isolated and that build loads.
+  if (self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    try {
+      const probe = await fetch("./threads/kdspeak.js", { method: "GET" });
+      if (probe.ok) {
+        const threaded = await import("./threads/kdspeak.js");
+        await threaded.default();
+        if (typeof threaded.initThreadPool === "function") {
+          const threads = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2));
+          await threaded.initThreadPool(threads);
+        }
+        return { build: "threads", wasm: threaded };
+      }
+    } catch {
+      // Fall through to the single-thread builds.
+    }
+  }
+  const wasm = await import(`./${simdBuild}/kdspeak.js`);
+  await wasm.default();
+  return { build: simdBuild, wasm };
+}
 
 let tts, current = 0;
 
 async function download(url) {
   const cache = await caches.open("kdspeak-voices").catch(() => null);
   const hit = await cache?.match(url);
-  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  if (hit) {
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    await assertChecksum(url, bytes);
+    return bytes;
+  }
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Download failed (${response.status}): ${url}`);
   const total = Number(response.headers.get("content-length")) || 0, parts = [];
@@ -20,8 +50,10 @@ async function download(url) {
     postMessage({ type: "progress", got: got += value.length, total });
   }
   const blob = new Blob(parts);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await assertChecksum(url, bytes);
   await cache?.put(url, new Response(blob)).catch(() => {});
-  return new Uint8Array(await blob.arrayBuffer());
+  return bytes;
 }
 
 const handle = {
@@ -38,12 +70,11 @@ const handle = {
       : typeof config === "string"
         ? config
         : await config.text();
-    const wasm = await import(`./${build}/kdspeak.js`);
-    await wasm.default();
-    const next = new wasm.KDSpeak(bytes, text);
+    const picked = await pickBuild();
+    const next = new picked.wasm.KDSpeak(bytes, text);
     tts?.free();
     tts = next;
-    postMessage({ type: "ready", build, sampleRate: tts.sampleRate });
+    postMessage({ type: "ready", build: picked.build, sampleRate: tts.sampleRate });
   },
   async speak({ id, text, fromSentence, speed, expressiveness, volume, pitch, singlish, spellUnknown }) {
     current = id;

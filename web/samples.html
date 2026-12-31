@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="si">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d6b45">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%231d6b45'/></svg>">
+<title>KDSpeak samples · නියැදි වාක්‍ය</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f7f5ef, #171814); --ink: light-dark(#20231c, #eceadf); --soft: light-dark(#4f5348, #c5c8b8);
+    --line: light-dark(#d3d0c2, #3b3d34); --accent: light-dark(#1d6b45, #6cc796); --on: light-dark(#fff, #10231a); --field: light-dark(#fff, #1f211b); }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 "Noto Sans Sinhala", "Iskoola Pota", system-ui, sans-serif }
+  main { max-width: 680px; margin: auto; padding: 32px 16px 64px }
+  h1 { font-size: 28px; line-height: 1.3; margin: 0 0 12px }
+  p { color: var(--soft) }
+  a { color: var(--accent) }
+  ul { list-style: none; padding: 0; margin: 18px 0 0 }
+  li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line) }
+  li span { flex: 1 1 220px; min-width: 0 }
+  button { font: inherit; min-height: 44px; min-width: 44px; padding: 6px 16px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600 }
+  button:disabled { opacity: .45; cursor: default }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+  #status { min-height: 1.6em }
+  #status.bad { color: light-dark(#8f2418, #ffb0a3) }
+  @media (max-width: 390px) {
+    main { padding: 20px 12px 48px; overflow-x: hidden }
+    h1 { font-size: 24px }
+    li { align-items: stretch }
+    button { width: 100% }
+  }
+</style>
+<main>
+  <h1>නියැදි වාක්‍ය</h1>
+  <p>Each line is spoken on this device with the same cached Dilu voice as the demo. Nothing is uploaded.</p>
+  <p id="status" role="status" aria-live="polite">Voice එක load වෙනවා…</p>
+  <ul id="samples"></ul>
+  <p><a href="./">Back to the demo</a></p>
+</main>
+<script type="module">
+  const SAMPLES = [
+    ["ආචාරය", "ආයුබෝවන්! සුබ උදෑසනක්."],
+    ["ප්‍රශ්නය", "ඔයාට කොහොමද? අද එන්න පුළුවන්ද?"],
+    ["මුදල්", "රු. 1,250.50 ක් ගෙවන්න."],
+    ["වේලාව", "අද උදේ 7.30 ට එන්න."],
+    ["දිනය", "2026-12-26 රැස්වීම තියෙනවා."],
+    ["සිංහල සහ English", "YouTube එකේ video එක බලන්න. කරුණාකර order එක ready කරන්න."],
+    ["ලැයිස්තුව", "1. ආයුබෝවන්\n2. ස්තූතියි"],
+    ["දෙමළ නම", "මගේ යාළුවා முருகன் එනවා."],
+  ];
+  const MODEL = "https://huggingface.co/chaturadilan/dilu-tts/resolve/main/onnx/si_LK-dilu-medium.onnx";
+  const $ = (id) => document.getElementById(id);
+  const status = (text, bad) => {
+    $("status").textContent = text;
+    $("status").classList.toggle("bad", !!bad);
+  };
+  const worker = new Worker("./worker.js", { type: "module" });
+  let context, rate, id = 0, ready = false, playAt = 0, sources = [];
+
+  const halt = () => {
+    id += 1;
+    worker.postMessage({ type: "stop" });
+    sources.forEach((source) => source.stop());
+    sources = [];
+  };
+
+  for (const [label, text] of SAMPLES) {
+    const item = document.createElement("li");
+    const caption = document.createElement("span");
+    caption.textContent = `${label}: ${text.replaceAll("\n", " ")}`;
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "main";
+    play.disabled = true;
+    play.textContent = "Play";
+    play.setAttribute("aria-label", `Play ${label}`);
+    play.onclick = () => {
+      halt();
+      context ??= new AudioContext();
+      context.resume();
+      playAt = 0;
+      worker.postMessage({
+        type: "speak",
+        id,
+        text,
+        speed: 1,
+        expressiveness: 0.5,
+        volume: 1,
+        pitch: 1,
+      });
+      status(`කියවනවා: ${label}`);
+    };
+    item.append(caption, play);
+    $("samples").append(item);
+  }
+
+  worker.onmessage = ({ data: m }) => {
+    if (m.id && m.id !== id) return;
+    if (m.type === "progress") {
+      status(`Voice එක බාගන්නවා… ${(m.got / 1e6).toFixed(0)}${m.total ? " / " + (m.total / 1e6).toFixed(0) : ""} MB`);
+    }
+    if (m.type === "ready") {
+      rate = m.sampleRate;
+      ready = true;
+      for (const button of $("samples").querySelectorAll("button")) button.disabled = false;
+      status("සූදානම්. Play ඔබන්න.");
+    }
+    if (m.type === "audio") {
+      const buffer = context.createBuffer(1, m.audio.length, rate);
+      buffer.copyToChannel(m.audio, 0);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      playAt = Math.max(playAt, context.currentTime + 0.05);
+      source.start(playAt);
+      playAt += buffer.duration + (m.pause ?? 220) / 1000;
+      source.onended = () => { sources = sources.filter((item) => item !== source); };
+      sources.push(source);
+    }
+    if (m.type === "done" && !$("status").classList.contains("bad")) status("සූදානම්. Play ඔබන්න.");
+    if (m.type === "error") status(m.message, true);
+  };
+  worker.onerror = (event) => status(event.message || "Worker එක start වුණේ නෑ.", true);
+  worker.postMessage({ type: "load", model: MODEL, config: MODEL + ".json" });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>

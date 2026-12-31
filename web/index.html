@@ -52,9 +52,22 @@
   body.reading-mode .secondary { display: none }
   .nav-links { margin: 18px 0 0; font-size: 15px }
   .nav-links a { color: var(--accent) }
-  @media (max-width: 420px) {
-    main { padding: 20px 12px 48px; overflow-x: hidden }
+  .speak-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px }
+  @media (max-width: 680px) {
+    main { display: flex; flex-direction: column; padding: 16px 12px 40px; overflow-x: hidden }
     h1 { font-size: 24px }
+    textarea { min-height: 112px; font-size: 18px; padding: 10px }
+    .row, .speak-row { gap: 8px; margin-top: 10px }
+    .toolbar { order: 1; margin-bottom: 8px }
+    textarea { order: 2 }
+    .speak-row { order: 3 }
+    #status { order: 4 }
+    #lines { order: 5 }
+    .hint { order: 6 }
+    .secondary, details, #skipped, #player, .nav-links { order: 7 }
+    #samples button { padding: 6px 10px; flex: 1 1 calc(50% - 8px) }
+    .speak-row button { flex: 1 1 30%; padding: 6px 10px }
+    label { flex: 1 1 100% }
   }
 </style>
 <main>
@@ -83,7 +96,7 @@
   <div class="row secondary">
     <label>Voice <select id="voice" aria-label="Voice"></select></label>
   </div>
-  <div class="row">
+  <div class="speak-row">
     <button class="main" id="speak" disabled aria-label="කියවන්න, Speak">කියවන්න</button>
     <button id="continue" disabled hidden>දිගටම කියවන්න</button>
     <button id="pause" disabled aria-label="නවත්වා තබන්න, Pause">නවත්වා තබන්න</button>
@@ -129,7 +142,7 @@
     <div class="row"><button id="copy" type="button">Phonemes පිටපත් කරන්න</button></div>
     <pre id="phonemes"></pre>
   </details>
-  <p class="nav-links secondary"><a href="./bench.html">Benchmark dashboard</a></p>
+  <p class="nav-links secondary"><a href="./samples.html">Sample sentences</a> · <a href="./bench.html">Benchmark dashboard</a></p>
 </main>
 <script type="module">
   import { markdownToText, readDocument, splitChapters } from "./reader.js";

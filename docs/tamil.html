@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak Tamil transliteration</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } table { border-collapse: collapse; } td, th { border: 1px solid #d3d0c2; padding: 4px 8px; }</style>
+<h1>Tamil script in Sinhala text</h1>
+<p>KDSpeak detects a run of Tamil letters and maps each letter onto the nearest Sinhala letter. The Sinhala voice then speaks that spelling. This is a transliteration table, not a Tamil voice. Pure Sinhala text is unchanged.</p>
+<p>Example: <code>முருகன்</code> becomes <code>මුරුකන්</code>.</p>
+<table>
+  <tr><th>Tamil</th><th>Sinhala</th></tr>
+  <tr><td>அ ஆ இ ஈ உ ஊ எ ஏ ஐ ஒ ஓ ஔ</td><td>අ ආ ඉ ඊ උ ඌ එ ඒ ඓ ඔ ඕ ඖ</td></tr>
+  <tr><td>க ங ச ஜ ஞ ட ண த ந ன ப</td><td>ක ඞ ච ජ ඤ ට ණ ත න න ප</td></tr>
+  <tr><td>ம ய ர ற ல ள ழ வ</td><td>ම ය ර ර ල ළ ළ ව</td></tr>
+  <tr><td>ஶ ஷ ஸ ஹ ஃ</td><td>ශ ෂ ස හ ඃ</td></tr>
+  <tr><td>ா ி ீ ு ூ ெ ே ை ொ ோ ௌ ்</td><td>ා ි ී ු ූ ෙ ේ ෛ ො ෝ ෞ ්</td></tr>
+  <tr><td>௦–௯</td><td>0–9, then read as Sinhala numbers</td></tr>
+</table>
+<p>Unmapped Tamil marks are dropped. The full table is in <code>src/tamil.rs</code>.</p>
+<p><a href="./">Documentation home</a></p>
+</html>

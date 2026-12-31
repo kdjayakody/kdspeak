@@ -1,7 +1,15 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { pickBuild } from "./index.js";
+
+function defaultWasmBase() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const packaged = join(here, "wasm");
+  if (existsSync(join(packaged, "basic", "kdspeak_bg.wasm"))) return packaged;
+  return join(here, "..", "web");
+}
 
 function wavBytes(sampleRate, samples) {
   const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
@@ -32,7 +40,7 @@ export async function createNodeEngine({ modelPath, configPath, wasmBase } = {})
     throw new Error("modelPath and configPath are required");
   }
   const build = pickBuild();
-  const root = wasmBase ?? join(dirname(fileURLToPath(import.meta.url)), "..", "web");
+  const root = wasmBase ?? defaultWasmBase();
   const wasm = await import(pathToFileURL(join(root, build, "kdspeak.js")).href);
   const wasmFile = await readFile(join(root, build, "kdspeak_bg.wasm"));
   await wasm.default({ module_or_path: wasmFile });

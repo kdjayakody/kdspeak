@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak WebAssembly threads</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>WebAssembly threads</h1>
+<p>The current single-thread native build synthesized the evaluation paragraph in real-time factor 0.064 (14.65 s of speech in 0.94 s). Browser synthesis already runs in a worker, so the page stays responsive.</p>
+<p>A multithreaded WebAssembly build needs <code>SharedArrayBuffer</code>. Browsers only enable that when the page is cross-origin isolated:</p>
+<pre><code>Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+</code></pre>
+<p>GitHub Pages does not set those headers. The live demo therefore keeps the current <code>relaxed</code>, <code>simd</code>, and <code>basic</code> builds. The worker uses a threaded build only when <code>crossOriginIsolated</code> is true and <code>threads/kdspeak.js</code> is present. If that load fails, it falls back to the single-thread builds. Synthesis still stays on the device.</p>
+<p>A self-hosted copy can add the headers above. The committed Pages files stay usable without them.</p>
+<p><a href="./">Documentation home</a></p>
+</html>

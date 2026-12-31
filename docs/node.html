@@ -5,7 +5,7 @@
 <title>KDSpeak Node.js</title>
 <style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
 <h1>Node.js</h1>
-<p>The Node entry reads local voice files and runs the same WebAssembly engine. Synthesis stays on this machine.</p>
+<p>The Node entry reads local voice files and runs the same WebAssembly engine. The npm package ships the <code>relaxed</code>, <code>simd</code>, and <code>basic</code> builds, so synthesis works offline without a separate <code>wasmBase</code>. Synthesis stays on this machine.</p>
 <pre><code>import { writeFile } from "node:fs/promises";
 import { createNodeEngine } from "./js/node.js";
 

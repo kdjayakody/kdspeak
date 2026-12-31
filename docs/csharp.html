@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDSpeak C#</title>
+<style>body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 17px/1.6 system-ui, sans-serif; } pre { overflow: auto; background: #f4f1e8; padding: 12px; }</style>
+<h1>C#</h1>
+<p>The project in <code>bindings/csharp</code> declares the <code>kdspeak_*</code> functions. <code>Speak</code> returns WAV bytes. Dispose the engine after use.</p>
+<pre><code>cargo build --release
+dotnet run --project bindings/csharp/Example -- voice.onnx voice.onnx.json "ආයුබෝවන්" hello.wav
+</code></pre>
+<p>Place <code>kdspeak.dll</code>, <code>libkdspeak.so</code>, or <code>libkdspeak.dylib</code> next to the executable or on the platform library path. Synthesis stays on this machine. The package is not published to NuGet.</p>
+<p><a href="./">Documentation home</a></p>
+</html>

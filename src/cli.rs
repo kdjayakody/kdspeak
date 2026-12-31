@@ -26,6 +26,8 @@ Options:
   --spell-unknown           Spell leftover unknown Latin words with letter names
   --srt <file.srt>          Write sentence timings as SRT
   --vtt <file.vtt>          Write sentence timings as WebVTT
+  --phonemes                Print phoneme lines and skip WAV synthesis
+  --json                    Print phonemes, skipped words, and the output path as JSON
   --help                    Show this help
 
 TEXT is the Sinhala (or mixed) text to speak. Use - or omit TEXT to read it from stdin.
@@ -58,6 +60,8 @@ struct Args {
     spell_unknown: bool,
     srt: Option<String>,
     vtt: Option<String>,
+    phonemes: bool,
+    json: bool,
 }
 
 fn parse_args(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
@@ -71,6 +75,8 @@ fn parse_args(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
     let mut spell_unknown = false;
     let mut srt = None;
     let mut vtt = None;
+    let mut phonemes = false;
+    let mut json = false;
     let mut positional = Vec::new();
     let mut args = raw.into_iter();
     while let Some(arg) = args.next() {
@@ -126,6 +132,8 @@ fn parse_args(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
             }
             "--singlish" => singlish = true,
             "--spell-unknown" => spell_unknown = true,
+            "--phonemes" => phonemes = true,
+            "--json" => json = true,
             other if other.starts_with("--speed=") => {
                 let value = &other["--speed=".len()..];
                 speed = Some(
@@ -178,7 +186,11 @@ fn parse_args(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
     }
     let (model, config, text, out) = match positional.as_slice() {
         [model, config, text, out] => (model.clone(), config.clone(), text.clone(), out.clone()),
+        [model, config, text] if phonemes => {
+            (model.clone(), config.clone(), text.clone(), String::new())
+        }
         [model, config, out] => (model.clone(), config.clone(), "-".into(), out.clone()),
+        [model, config] if phonemes => (model.clone(), config.clone(), "-".into(), String::new()),
         _ => return Err(USAGE.into()),
     };
     Ok(Args {
@@ -196,6 +208,8 @@ fn parse_args(raw: impl IntoIterator<Item = String>) -> Result<Args, String> {
         spell_unknown,
         srt,
         vtt,
+        phonemes,
+        json,
     })
 }
 
@@ -261,18 +275,41 @@ pub fn run(program: &str) -> Result<(), Box<dyn std::error::Error>> {
         parsed.spell_unknown,
     )?;
     let text = read_text(&parsed.text)?;
+    let (plan, skipped) = tts.plan(&text);
+    let phoneme_lines: Vec<String> = plan.iter().map(|s| tts.ipa(s)).collect();
+    if parsed.phonemes || parsed.json {
+        if parsed.json {
+            let output = if parsed.phonemes || parsed.out.is_empty() {
+                None
+            } else {
+                Some(parsed.out.as_str())
+            };
+            println!("{}", phoneme_json(&phoneme_lines, &skipped, output));
+        } else {
+            for line in &phoneme_lines {
+                println!("{line}");
+            }
+            if !skipped.is_empty() {
+                println!("skipped (add to the lexicon): {skipped:?}");
+            }
+        }
+        if parsed.phonemes {
+            return Ok(());
+        }
+    }
     let to_stdout = parsed.out == "-";
-    let mut log: Box<dyn Write> = if to_stdout {
+    let mut log: Box<dyn Write> = if to_stdout || parsed.json {
         Box::new(io::stderr())
     } else {
         Box::new(io::stdout())
     };
-    let (plan, skipped) = tts.plan(&text);
-    for s in &plan {
-        writeln!(log, "{}", tts.ipa(s))?;
-    }
-    if !skipped.is_empty() {
-        writeln!(log, "skipped (add to the lexicon): {skipped:?}")?;
+    if !parsed.json {
+        for line in &phoneme_lines {
+            writeln!(log, "{line}")?;
+        }
+        if !skipped.is_empty() {
+            writeln!(log, "skipped (add to the lexicon): {skipped:?}")?;
+        }
     }
     let start = Instant::now();
     let (audio, cues) = tts.synthesize_timed(&text)?;
@@ -300,6 +337,40 @@ pub fn run(program: &str) -> Result<(), Box<dyn std::error::Error>> {
         )?;
     }
     Ok(())
+}
+
+fn json_escape(value: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn phoneme_json(phonemes: &[String], skipped: &[String], output: Option<&str>) -> String {
+    let phonemes = phonemes
+        .iter()
+        .map(|line| json_escape(line))
+        .collect::<Vec<_>>()
+        .join(",");
+    let skipped = skipped
+        .iter()
+        .map(|word| json_escape(word))
+        .collect::<Vec<_>>()
+        .join(",");
+    match output {
+        Some(path) => format!(
+            "{{\"phonemes\":[{phonemes}],\"skipped\":[{skipped}],\"output\":{}}}",
+            json_escape(path)
+        ),
+        None => format!("{{\"phonemes\":[{phonemes}],\"skipped\":[{skipped}]}}"),
+    }
 }
 
 fn apply_voice_options(
@@ -639,5 +710,25 @@ mod tests {
         assert_eq!(a.ipa_lexicon.as_deref(), Some("ipa.json"));
         assert_eq!(a.srt.as_deref(), Some("out.srt"));
         assert_eq!(a.vtt.as_deref(), Some("out.vtt"));
+    }
+
+    #[test]
+    fn reads_phoneme_and_json_flags() {
+        let a = parse(&[
+            "--phonemes",
+            "--json",
+            "voice.onnx",
+            "voice.onnx.json",
+            "ආයුබෝවන්",
+        ])
+        .unwrap();
+        assert!(a.phonemes);
+        assert!(a.json);
+        assert_eq!(a.text, "ආයුබෝවන්");
+        assert!(a.out.is_empty());
+        let json = phoneme_json(&["ˈaːjubˌoːwən".into()], &["hello".into()], None);
+        assert!(json.contains("\"phonemes\""));
+        assert!(json.contains("\"skipped\""));
+        assert!(json.contains("hello"));
     }
 }

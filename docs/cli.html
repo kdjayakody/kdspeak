@@ -12,6 +12,7 @@ kdspeak batch --model voice.onnx --config voice.onnx.json --in texts --out wavs 
 <pre><code>kdspeak audiobook --model voice.onnx --config voice.onnx.json --in book.txt --out chapters
 </code></pre>
 <p>Audiobook mode splits the text at Markdown headings or <code>---</code> lines and writes one WAV per chapter plus <code>chapters.json</code>.</p>
-<p>Tagged GitHub Releases attach prebuilt <code>kdspeak</code> binaries for Linux, macOS, and Windows, with SHA-256 checksums. Voice models are downloaded separately.</p>
+<p><code>--phonemes</code> prints phoneme lines and skips WAV synthesis. <code>--json</code> prints an object with <code>phonemes</code>, <code>skipped</code>, and the output path.</p>
+<p>Tagged GitHub Releases attach prebuilt <code>kdspeak</code> binaries for Linux, macOS, and Windows, with SHA-256 checksums. Voice models are downloaded separately. Verify a download with <code>python3 scripts/check_voice.py</code>.</p>
 <p><a href="./">Documentation home</a></p>
 </html>

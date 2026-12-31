@@ -96,6 +96,54 @@ fn english_words() {
     assert_eq!(said("YouTube Facebook"), "යූටියුබ් ෆේස්බුක්");
     assert_eq!(Normalizer::default().tokens("hello මම").1, ["hello"]);
     assert!(Normalizer::default().lexicon.len() > 23);
+    for (word, spoken) in [
+        ("order", "ඕඩර්"),
+        ("ready", "රෙඩි"),
+        ("please", "ප්ලීස්"),
+        ("sorry", "සොරි"),
+        ("price", "මිල"),
+        ("open", "ඕපන්"),
+        ("close", "ක්ලෝස්"),
+        ("start", "ස්ටාර්ට්"),
+        ("stop", "ස්ටොප්"),
+        ("next", "නෙක්ස්ට්"),
+        ("back", "බැක්"),
+        ("help", "හෙල්ප්"),
+        ("name", "නම"),
+        ("number", "නම්බර්"),
+        ("time", "වේලාව"),
+        ("day", "දවස"),
+        ("week", "සතිය"),
+        ("month", "මාසය"),
+        ("year", "අවුරුද්ද"),
+        ("bus", "බස්"),
+        ("ticket", "ටිකට්"),
+    ] {
+        assert_eq!(said(word), spoken, "{word}");
+        assert!(Normalizer::default().tokens(word).1.is_empty(), "{word}");
+    }
+}
+
+#[test]
+fn roman_numerals_and_list_markers() {
+    assert_eq!(said("Chapter IV"), "පරිච්ඡේදය හතරවෙනි");
+    assert_eq!(said("පාඩම III"), "පාඩම තුන්වෙනි");
+    assert_eq!(said("IV"), "හතර");
+    assert_eq!(said("3.14"), "තුන දශම එක හතර");
+    assert_eq!(said("MINI"), "එම් අයි එන් අයි");
+    assert_eq!(said("1. ආයුබෝවන්\n2. ස්තූතියි"), "පළවෙනි ආයුබෝවන් \n දෙවෙනි ස්තූතියි");
+}
+
+#[test]
+fn tamil_mixed_into_sinhala() {
+    let spoken = said("මගේ යාළුවා முருகன் එනවා.");
+    assert!(spoken.contains("මුරුකන්"), "{spoken}");
+    assert!(spoken.contains("මගේ"), "{spoken}");
+    assert_eq!(
+        ipa(&Normalizer::default().tokens("ආයුබෝවන්").0, Style::Espeak),
+        "ˈaːjubˌoːwən"
+    );
+    assert!(!said("முருகன்").is_empty());
 }
 
 #[test]
